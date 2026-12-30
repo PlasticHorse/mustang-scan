@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mustang Scan</title><meta name="claude:search" content="A car scan tool page for a 2013 Ford Mustang V6: reads trouble codes, ABS, steering and airbag codes, live sensor graphs, misfire counts and self-test results, and searches for Ford read codes. Includes a simulated car with made-up readings. Similar to an OBD2 scanner app."><style>
+:root{color-scheme:light;--bg:#eef0f1;--panel:#fff;--ink:#17191b;--ink2:#5b6166;--line:#d5d9dc;--series:#257de0;--act:#17191b;--actink:#fff;--bad:#c62f30;--warn:#a35a00;--good:#00751a;--info:#4a5560;--mark:#f47230}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101213;--panel:#191919;--ink:#efefef;--ink2:#a3a8ac;--line:#33373a;--series:#338ced;--act:#efefef;--actink:#101213;--bad:#ff7b7b;--warn:#efa94a;--good:#4fcf62;--info:#a9b4bd;--mark:#e76624}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}
+h1,h2,h3,.num,nav button{font-family:Bahnschrift,"DIN Alternate","Segoe UI",sans-serif}
+h1{font-size:20px;margin:0}h2{font-size:24px;line-height:1.25;margin:0 0 4px}h3{font-size:17px;margin:0 0 8px}p{margin:0 0 12px;max-width:68ch}.dim{color:var(--ink2)}
+header{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:12px 24px;background:var(--panel);border-bottom:1px solid var(--line)}
+header .state{flex:1;min-width:200px;color:var(--ink2)}
+nav{display:flex;gap:4px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{border:0;background:none;color:var(--ink2);padding:12px;font-size:16px;border-bottom:3px solid transparent;border-radius:0;white-space:nowrap;min-height:48px}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+main{max-width:1180px;margin:0 auto;padding:24px}
+button{font:inherit;min-height:44px;padding:8px 16px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;cursor:pointer}
+button.go{background:var(--act);color:var(--actink);border-color:var(--act);font-weight:600}button.danger{color:var(--bad);border-color:var(--bad)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--series);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:0 0 16px}
+.sim{background:var(--mark);color:#17191b;font-weight:600;padding:6px 24px}
+.msg{padding:12px 16px;border:1px solid var(--bad);border-radius:8px;background:var(--panel);margin-bottom:16px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.find{display:grid;grid-template-columns:92px 1fr;gap:4px 12px;padding:12px 0;border-top:1px solid var(--line)}.find:first-of-type{border-top:0}.find b{display:block}.find p{margin:0}
+.tag{font-weight:600;font-size:14px;line-height:24px}.bad{color:var(--bad)}.warn{color:var(--warn)}.good{color:var(--good)}.info{color:var(--info)}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 12px 8px 0;border-top:1px solid var(--line);vertical-align:top}thead th{border-top:0;color:var(--ink2);font-weight:400;font-size:14px}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}.code{font-family:Bahnschrift,Consolas,monospace;font-weight:600;font-size:18px;white-space:nowrap}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px;align-items:start}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 16px}.picks label{display:flex;gap:8px;align-items:center;min-height:36px;cursor:pointer}.picks input{width:18px;height:18px;accent-color:var(--series)}
+.chart{padding:12px 16px}.chart .top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.chart .num{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}.chart canvas{touch-action:pan-y;width:100%;height:130px;display:block}.chart small{color:var(--ink2);font-size:14px}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:12px}.charts .panel{margin:0}
+.bar{height:14px;background:var(--series);border-radius:0 4px 4px 0;min-width:0}
+select,input[type=text]{font:inherit;min-height:44px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+pre{font:14px/1.45 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;margin:0}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);max-width:520px;padding:24px}dialog::backdrop{background:#0009}
+ol{padding-left:22px;margin:0 0 12px}li{margin-bottom:6px}summary{cursor:pointer;min-height:32px;font-weight:600}
+@media(prefers-reduced-motion:no-preference){button{transition:background .12s}}
+@media(max-width:600px){header{padding:10px 16px}header h1{flex:1;white-space:nowrap}header button{padding:8px 10px;font-size:15px}header{gap:8px}header .state{order:9;flex-basis:100%;font-size:14px}nav{padding:0 6px}main{padding:16px 12px}.panel{padding:14px}.find{grid-template-columns:1fr;gap:0}.sim{padding:6px 16px}th,td{padding-right:10px}.code{font-size:16px}select,input[type=text]{max-width:100%}dialog{width:calc(100vw - 24px);padding:18px}}
+</style></head><body><div id="app"></div><script>
+"use strict";
+/* ===== 1. Car data tables ===== */
+const F = c => c * 9 / 5 + 32, MPH = k => k * 0.621371;
+const pct = a => a * 100 / 255, trim = a => a * 100 / 128 - 100;
+// id: [name, unit, byte count, decimals, decoder, smallest chart span]
+const PIDS = {
+  0x04: ['Engine load', '%', 1, 0, b => pct(b[0]), 20],
+  0x05: ['Engine temperature', '°F', 1, 0, b => F(b[0] - 40), 20],
+  0x06: ['Short-term fuel trim, bank 1', '%', 1, 1, b => trim(b[0]), 10],
+  0x07: ['Long-term fuel trim, bank 1', '%', 1, 1, b => trim(b[0]), 10],
+  0x08: ['Short-term fuel trim, bank 2', '%', 1, 1, b => trim(b[0]), 10],
+  0x09: ['Long-term fuel trim, bank 2', '%', 1, 1, b => trim(b[0]), 10],
+  0x0B: ['Intake manifold pressure', 'kPa', 1, 0, b => b[0], 20],
+  0x0C: ['Engine RPM', 'rpm', 2, 0, b => (b[0] * 256 + b[1]) / 4, 400],
+  0x0D: ['Vehicle speed', 'mph', 1, 0, b => MPH(b[0]), 10],
+  0x0E: ['Ignition timing', '°', 1, 1, b => b[0] / 2 - 64, 10],
+  0x0F: ['Intake air temperature', '°F', 1, 0, b => F(b[0] - 40), 20],
+  0x10: ['Mass air flow', 'g/s', 2, 1, b => (b[0] * 256 + b[1]) / 100, 5],
+  0x11: ['Throttle position', '%', 1, 0, b => pct(b[0]), 20],
+  0x14: ['O2 sensor before converter, bank 1', 'V', 2, 2, b => b[0] / 200, 1],
+  0x15: ['O2 sensor after converter, bank 1', 'V', 2, 2, b => b[0] / 200, 1],
+  0x18: ['O2 sensor before converter, bank 2', 'V', 2, 2, b => b[0] / 200, 1],
+  0x19: ['O2 sensor after converter, bank 2', 'V', 2, 2, b => b[0] / 200, 1],
+  0x1F: ['Time since engine start', 's', 2, 0, b => b[0] * 256 + b[1], 60],
+  0x21: ['Miles driven with light on', 'mi', 2, 0, b => MPH(b[0] * 256 + b[1]), 10],
+  0x2E: ['EVAP purge command', '%', 1, 0, b => pct(b[0]), 20],
+  0x2F: ['Fuel level', '%', 1, 0, b => pct(b[0]), 20],
+  0x30: ['Warm-ups since codes cleared', '', 1, 0, b => b[0], 5],
+  0x31: ['Miles since codes cleared', 'mi', 2, 0, b => MPH(b[0] * 256 + b[1]), 10],
+  0x32: ['EVAP tank pressure', 'Pa', 2, 0, b => ((b[0] * 256 + b[1]) << 16 >> 16) / 4, 500],
+  0x33: ['Outside air pressure', 'kPa', 1, 0, b => b[0], 10],
+  // Wideband sensors: the first two bytes are the air/fuel ratio (lambda). 1.00 is a balanced mixture.
+  0x24: ['Air/fuel before converter, bank 1 (lambda)', '', 4, 2, b => (b[0] * 256 + b[1]) * 2 / 65536, 0.2],
+  0x28: ['Air/fuel before converter, bank 2 (lambda)', '', 4, 2, b => (b[0] * 256 + b[1]) * 2 / 65536, 0.2],
+  0x34: ['Air/fuel before converter, bank 1 (lambda)', '', 4, 2, b => (b[0] * 256 + b[1]) * 2 / 65536, 0.2],
+  0x38: ['Air/fuel before converter, bank 2 (lambda)', '', 4, 2, b => (b[0] * 256 + b[1]) * 2 / 65536, 0.2],
+  0x3C: ['Converter temperature, bank 1', '°F', 2, 0, b => F((b[0] * 256 + b[1]) / 10 - 40), 100],
+  0x3D: ['Converter temperature, bank 2', '°F', 2, 0, b => F((b[0] * 256 + b[1]) / 10 - 40), 100],
+  0x42: ['Computer voltage', 'V', 2, 2, b => (b[0] * 256 + b[1]) / 1000, 2],
+  0x43: ['Absolute load', '%', 2, 0, b => (b[0] * 256 + b[1]) * 100 / 255, 20],
+  0x44: ['Commanded air/fuel ratio (lambda)', '', 2, 2, b => (b[0] * 256 + b[1]) * 2 / 65536, 0.2],
+  0x45: ['Relative throttle position', '%', 1, 0, b => pct(b[0]), 20],
+  0x46: ['Outside temperature', '°F', 1, 0, b => F(b[0] - 40), 20],
+  0x49: ['Gas pedal position', '%', 1, 0, b => pct(b[0]), 20],
+  0x4C: ['Throttle command', '%', 1, 0, b => pct(b[0]), 20],
+  0x52: ['Ethanol in fuel', '%', 1, 0, b => pct(b[0]), 20],
+  0x5C: ['Oil temperature', '°F', 1, 0, b => F(b[0] - 40), 20]
+};
+const PRESETS = {
+  'Misfire or stumble': [0x0C, 0x0D, 0x11, 0x04, 0x42, 0x220345],
+  'Fuel mixture': [0x0C, 0x06, 0x07, 0x08, 0x09, 0x34, 0x38, 0x24, 0x28, 0x2E],
+  'Catalytic converters': [0x0C, 0x15, 0x19, 0x3C, 0x3D],
+  'Cam timing': [0x0C, 0x220318, 0x2203BC, 0x220319, 0x2203BB],
+  'Automatic transmission': [0x0C, 0x0D, 0x11, 0x221E12, 0x221E1C, 0x221E14],
+  'Running hot': [0x05, 0x220334, 0x0C, 0x0D],
+  'Charging and voltage': [0x42, 0x220304, 0x0C]
+};
+const DTC = {
+  P0012:'Intake cam timing over-retarded, bank 1',P0013:'Exhaust camshaft actuator circuit, bank 1',P0014:'Exhaust cam timing over-advanced, bank 1',P0015:'Exhaust cam timing over-retarded, bank 1',P0017:'Crankshaft and exhaust camshaft positions do not match, bank 1',
+  P0018:'Crankshaft and intake camshaft positions do not match, bank 2',P0019:'Crankshaft and exhaust camshaft positions do not match, bank 2',P0020:'Intake camshaft actuator circuit, bank 2',P0021:'Intake cam timing over-advanced, bank 2',P0022:'Intake cam timing over-retarded, bank 2',P0023:'Exhaust camshaft actuator circuit, bank 2',P0024:'Exhaust cam timing over-advanced, bank 2',P0025:'Exhaust cam timing over-retarded, bank 2',
+  P0040:'O2 sensors swapped between banks, before converters',P0041:'O2 sensors swapped between banks, after converters',P0053:'O2 sensor heater resistance, bank 1 before converter',P0054:'O2 sensor heater resistance, bank 1 after converter',P0059:'O2 sensor heater resistance, bank 2 before converter',P0060:'O2 sensor heater resistance, bank 2 after converter',
+  P0050:'O2 sensor heater circuit, bank 2 before converter',P0056:'O2 sensor heater circuit, bank 2 after converter',P0100:'Mass air flow sensor circuit',P0104:'Mass air flow sensor circuit intermittent',P0111:'Intake air temperature sensor reading out of range',P0119:'Engine temperature sensor circuit intermittent',P0130:'O2 sensor circuit, bank 1 before converter',P0136:'O2 sensor circuit, bank 1 after converter',P0139:'O2 sensor slow to respond, bank 1 after converter',
+  P0148:'Fuel delivery error',P0150:'O2 sensor circuit, bank 2 before converter',P0151:'O2 sensor voltage low, bank 2 before converter',P0152:'O2 sensor voltage high, bank 2 before converter',P0153:'O2 sensor slow to respond, bank 2 before converter',P0154:'O2 sensor not active, bank 2 before converter',P0155:'O2 sensor heater, bank 2 before converter',P0156:'O2 sensor circuit, bank 2 after converter',P0157:'O2 sensor voltage low, bank 2 after converter',P0158:'O2 sensor voltage high, bank 2 after converter',P0159:'O2 sensor slow to respond, bank 2 after converter',P0160:'O2 sensor not active, bank 2 after converter',P0161:'O2 sensor heater, bank 2 after converter',
+  P0174:'Fuel mixture too lean, bank 2',P0175:'Fuel mixture too rich, bank 2',P0217:'Engine overheating',P0218:'Transmission fluid too hot',P0219:'Engine over-revved',P0222:'Throttle position sensor 2 circuit low',P0223:'Throttle position sensor 2 circuit high',P0231:'Fuel pump circuit low',P0232:'Fuel pump circuit high',P025A:'Fuel pump control circuit',P025B:'Fuel pump control out of range',P0297:'Vehicle overspeed',P0298:'Engine oil too hot',
+  P0313:'Misfire with low fuel level',P0316:'Misfire right after startup',P0326:'Knock sensor 1 reading out of range',P0330:'Knock sensor 2 circuit',P0331:'Knock sensor 2 reading out of range',P0344:'Intake camshaft sensor intermittent, bank 1',P0345:'Intake camshaft sensor circuit, bank 2',P0346:'Intake camshaft sensor signal erratic, bank 2',P0349:'Intake camshaft sensor intermittent, bank 2',P0365:'Exhaust camshaft sensor circuit, bank 1',P0366:'Exhaust camshaft sensor signal erratic, bank 1',P0369:'Exhaust camshaft sensor intermittent, bank 1',P0390:'Exhaust camshaft sensor circuit, bank 2',P0391:'Exhaust camshaft sensor signal erratic, bank 2',P0394:'Exhaust camshaft sensor intermittent, bank 2',
+  P0354:'Ignition coil 4 control circuit',P0355:'Ignition coil 5 control circuit',P0356:'Ignition coil 6 control circuit',P0430:'Catalytic converter efficiency below limit, bank 2',P0456:'EVAP very small leak',P0457:'EVAP leak, check the fuel filler (loose or leaking cap area)',P0460:'Fuel level sensor circuit',P0504:'Brake switch signals disagree',P050E:'Exhaust too cold after a cold start',P0511:'Idle air control circuit',P0532:'A/C pressure sensor circuit low',P0533:'A/C pressure sensor circuit high',P0571:'Brake switch circuit',P0579:'Cruise control switch',P0600:'Module communication link',P0603:'Engine computer memory reset (often after a dead or disconnected battery)',P0604:'Engine computer memory fault',P0605:'Engine computer memory fault',P0607:'Engine computer performance',P060A:'Engine computer internal fault',P060B:'Engine computer internal fault',P060C:'Engine computer internal fault',P061B:'Engine computer torque calculation',P061C:'Engine computer RPM calculation',P0610:'Engine computer vehicle options not set',P0620:'Alternator control circuit',P0625:'Alternator field circuit low',P0626:'Alternator field circuit high',P0627:'Fuel pump control circuit open',P065B:'Alternator control circuit out of range',P0660:'Intake manifold runner control circuit',
+  P0702:'Transmission control system electrical',P0703:'Brake switch input',P0704:'Clutch switch input',P0705:'Gear range sensor circuit',P0706:'Gear range sensor out of range',P0707:'Gear range sensor circuit low',P0708:'Gear range sensor circuit high',P0710:'Transmission fluid temperature sensor circuit',P0712:'Transmission fluid temperature sensor low',P0713:'Transmission fluid temperature sensor high',P0715:'Transmission input speed sensor circuit',P0718:'Transmission input speed sensor intermittent',P0720:'Transmission output speed sensor circuit',P0721:'Transmission output speed sensor erratic',P0723:'Transmission output speed sensor intermittent',P0729:'Wrong ratio in 6th gear',P0730:'Wrong gear ratio',P0731:'Wrong ratio in 1st gear',P0732:'Wrong ratio in 2nd gear',P0733:'Wrong ratio in 3rd gear',P0734:'Wrong ratio in 4th gear',P0735:'Wrong ratio in 5th gear',P0736:'Wrong ratio in reverse',P0740:'Torque converter clutch circuit',P0743:'Torque converter clutch electrical',P0744:'Torque converter clutch intermittent',P0745:'Transmission pressure control solenoid',P0748:'Transmission pressure control solenoid electrical',P0750:'Shift solenoid A',P0752:'Shift solenoid A stuck on',P0753:'Shift solenoid A electrical',P0755:'Shift solenoid B',P0757:'Shift solenoid B stuck on',P0758:'Shift solenoid B electrical',P0760:'Shift solenoid C',P0761:'Shift solenoid C stuck off',P0762:'Shift solenoid C stuck on',P0763:'Shift solenoid C electrical',P0765:'Shift solenoid D',P0766:'Shift solenoid D stuck off',P0767:'Shift solenoid D stuck on',P0768:'Shift solenoid D electrical',P0770:'Shift solenoid E',P0771:'Shift solenoid E stuck off',P0772:'Shift solenoid E stuck on',P0773:'Shift solenoid E electrical',P0830:'Clutch pedal switch circuit',P0833:'Clutch pedal switch 2 circuit',P0882:'Transmission power supply low',
+  P1000:'Self-tests not finished yet (not a fault by itself)',P1285:'Cylinder head overheating detected',P1299:'Overheat protection active, engine power limited',P1336:'Crankshaft and camshaft sensor range',P144A:'EVAP line blocked',P1450:'EVAP system cannot release tank vacuum (often the purge valve stuck open)',P1500:'Vehicle speed sensor',P1501:'Vehicle speed sensor out of self-test range',P1635:'Tire or axle size setting out of range',P1639:'Vehicle ID setting missing or corrupt',P1703:'Brake switch out of self-test range',P1783:'Transmission overheated',
+  P2096:'Mixture too lean after converter, bank 1',P2097:'Mixture too rich after converter, bank 1',P2098:'Mixture too lean after converter, bank 2',P2099:'Mixture too rich after converter, bank 2',P2100:'Throttle motor circuit',P2104:'Throttle system forced idle',P2105:'Throttle system forced engine shutdown',P2106:'Throttle system limiting power',P2107:'Throttle control processor',P2110:'Throttle system limiting RPM',P2111:'Throttle stuck open',P2112:'Throttle stuck closed',P2122:'Gas pedal sensor D circuit low',P2123:'Gas pedal sensor D circuit high',P2127:'Gas pedal sensor E circuit low',P2128:'Gas pedal sensor E circuit high',P2195:'O2 sensor stuck lean, bank 1 before converter',P2196:'O2 sensor stuck rich, bank 1 before converter',P2197:'O2 sensor stuck lean, bank 2 before converter',P2198:'O2 sensor stuck rich, bank 2 before converter',P219A:'Cylinder-to-cylinder mixture imbalance, bank 1',P219B:'Cylinder-to-cylinder mixture imbalance, bank 2',P2237:'O2 sensor pumping current circuit, bank 1 before converter',P2240:'O2 sensor pumping current circuit, bank 2 before converter',P2243:'O2 sensor reference circuit, bank 1 before converter',P2247:'O2 sensor reference circuit, bank 2 before converter',P2251:'O2 sensor ground circuit, bank 1 before converter',P2254:'O2 sensor ground circuit, bank 2 before converter',P2272:'O2 sensor stuck lean, bank 2 after converter',P2273:'O2 sensor stuck rich, bank 2 after converter',P2610:'Engine-off timer',P2700:'Transmission clutch A apply time',P2701:'Transmission clutch B apply time',P2702:'Transmission clutch C apply time',P2703:'Transmission clutch D apply time',P2704:'Transmission clutch E apply time',
+  C0031:'Left front wheel speed sensor',C0034:'Right front wheel speed sensor',C0037:'Left rear wheel speed sensor',C003A:'Right rear wheel speed sensor',C0040:'Brake pedal switch',C0044:'Brake pressure sensor',C0051:'Steering wheel angle sensor',C0061:'Side-to-side acceleration sensor',C0062:'Forward acceleration sensor',C0063:'Yaw rate sensor',C0072:'Brakes too hot',
+  U0001:'High-speed network fault',U0131:'Lost contact with power steering computer',U0126:'Lost contact with steering angle sensor',U0151:'Lost contact with airbag computer',U0155:'Lost contact with instrument cluster',U0401:'Bad data from engine computer',U0415:'Bad data from ABS computer',U0420:'Bad data from power steering computer',U0422:'Bad data from body computer',U0423:'Bad data from instrument cluster',U2100:'Computer not fully set up',U2101:'Computer set up incorrectly',U3000:'Internal fault in this computer',U3002:'Vehicle ID stored in this computer does not match',U3003:'Battery voltage out of range',U3006:'Computer power supply voltage',
+  P0010:'Intake camshaft actuator circuit, bank 1',P0011:'Intake cam timing over-advanced, bank 1',P0016:'Crankshaft and intake camshaft positions do not match, bank 1',
+  P0030:'O2 sensor heater circuit, bank 1 before converter',P0036:'O2 sensor heater circuit, bank 1 after converter',P0068:'Throttle position does not match airflow',
+  P0101:'Mass air flow sensor reading out of range',P0102:'Mass air flow sensor circuit low',P0103:'Mass air flow sensor circuit high',
+  P0106:'Manifold pressure sensor reading out of range',P0107:'Manifold pressure sensor circuit low',P0108:'Manifold pressure sensor circuit high',
+  P0112:'Intake air temperature sensor circuit low',P0113:'Intake air temperature sensor circuit high',P0116:'Coolant temperature sensor reading out of range',
+  P0117:'Coolant temperature sensor circuit low',P0118:'Coolant temperature sensor circuit high',P0121:'Throttle position sensor reading out of range',
+  P0122:'Throttle position sensor circuit low',P0123:'Throttle position sensor circuit high',P0125:'Coolant too cold for normal fuel control',P0128:'Engine warming up too slowly (often the thermostat)',
+  P0131:'O2 sensor voltage low, bank 1 before converter',P0132:'O2 sensor voltage high, bank 1 before converter',P0133:'O2 sensor slow to respond, bank 1 before converter',P0134:'O2 sensor not active, bank 1 before converter',P0135:'O2 sensor heater, bank 1 before converter',
+  P0137:'O2 sensor voltage low, bank 1 after converter',P0138:'O2 sensor voltage high, bank 1 after converter',P0140:'O2 sensor not active, bank 1 after converter',P0141:'O2 sensor heater, bank 1 after converter',
+  P0171:'Fuel mixture too lean, bank 1',P0172:'Fuel mixture too rich, bank 1',
+  P0201:'Cylinder 1 fuel injector circuit',P0202:'Cylinder 2 fuel injector circuit',P0203:'Cylinder 3 fuel injector circuit',P0204:'Cylinder 4 fuel injector circuit',P0205:'Cylinder 5 fuel injector circuit',P0206:'Cylinder 6 fuel injector circuit',
+  P0230:'Fuel pump relay circuit',P0300:'Random or multiple-cylinder misfire',P0301:'Cylinder 1 misfire',P0302:'Cylinder 2 misfire',P0303:'Cylinder 3 misfire',P0304:'Cylinder 4 misfire',P0305:'Cylinder 5 misfire',P0306:'Cylinder 6 misfire',
+  P0315:'Crankshaft position variation not learned',P0325:'Knock sensor circuit',P0327:'Knock sensor circuit low',P0332:'Knock sensor 2 circuit low',P0335:'Crankshaft position sensor circuit',P0336:'Crankshaft position sensor signal erratic',P0340:'Camshaft position sensor circuit',P0341:'Camshaft position sensor signal erratic',
+  P0351:'Ignition coil 1 control circuit',P0352:'Ignition coil 2 control circuit',P0353:'Ignition coil 3 control circuit',
+  P0401:'EGR flow too low',P0402:'EGR flow too high',P0403:'EGR control circuit',P0404:'EGR valve position out of range',P0405:'EGR position sensor circuit low',
+  P0420:'Catalytic converter efficiency below limit, bank 1',P0440:'EVAP system fault',P0442:'EVAP small leak',P0443:'EVAP purge valve circuit',P0446:'EVAP vent system performance',P0449:'EVAP vent valve circuit',
+  P0451:'EVAP pressure sensor out of range',P0452:'EVAP pressure sensor circuit low',P0453:'EVAP pressure sensor circuit high',P0455:'EVAP large leak',P0496:'EVAP purge flowing when it should not',
+  P0461:'Fuel level sensor out of range',P0462:'Fuel level sensor circuit low',P0463:'Fuel level sensor circuit high',P0480:'Cooling fan relay 1 circuit',P0481:'Cooling fan relay 2 circuit',
+  P0500:'Vehicle speed sensor',P0506:'Idle speed too low',P0507:'Idle speed too high',P0521:'Oil pressure sensor reading out of range',P0522:'Oil pressure sensor circuit low',P0523:'Oil pressure sensor circuit high',
+  P0562:'System voltage low',P0563:'System voltage high',P0601:'Engine computer memory fault',P0602:'Engine computer not programmed',P0606:'Engine computer internal fault',P0641:'5-volt sensor supply 1 circuit',P0651:'5-volt sensor supply 2 circuit',P0685:'Engine controls relay control circuit',P0689:'Engine controls relay feedback circuit low',P0690:'Engine controls relay feedback circuit high',
+  P0700:'Transmission computer has stored a code',P0711:'Transmission fluid temperature sensor out of range',P0716:'Transmission input speed sensor erratic',P0717:'Transmission input speed sensor no signal',P0722:'Transmission output speed sensor no signal',P0741:'Torque converter clutch stuck off',P0742:'Torque converter clutch stuck on',P0751:'Shift solenoid 1 stuck off',P0756:'Shift solenoid 2 stuck off',
+  P2101:'Throttle motor position performance',P2119:'Throttle closed position performance',P2135:'Throttle position sensors disagree',P2138:'Gas pedal position sensors disagree',P2270:'O2 sensor stuck lean, bank 1 after converter',P2271:'O2 sensor stuck rich, bank 1 after converter',
+  U0073:'Vehicle data network fault',U0100:'Lost contact with engine computer',U0101:'Lost contact with transmission computer',U0121:'Lost contact with ABS computer',U0140:'Lost contact with body computer'
+};
+const ECU = { '7E8': 'Engine/transmission', '7E9': 'Transmission', '768': 'ABS', '738': 'Power steering', '': 'Engine/transmission' };
+// Other computers on the same wires as the engine: [name, address to ask, address that answers]
+const MODULES = [['Engine and transmission (Ford list)', '7E0', '7E8'], ['ABS and stability control', '760', '768'], ['Power steering', '730', '738'], ['Airbags', '737', '73F'], ['Instrument cluster', '720', '728']];
+const FAILS = { 0x01:'electrical fault', 0x02:'signal fault', 0x04:'internal fault', 0x11:'short to ground', 0x12:'short to battery', 0x13:'open circuit', 0x14:'short to ground or open', 0x15:'short to battery or open', 0x16:'voltage too low', 0x17:'voltage too high', 0x1C:'voltage out of range', 0x1D:'current out of range', 0x29:'signal invalid', 0x2F:'signal erratic', 0x31:'no signal', 0x49:'internal electronic fault', 0x54:'needs calibration', 0x55:'not configured', 0x62:'signals disagree', 0x64:'signal does not make sense', 0x86:'bad data received', 0x87:'message missing', 0x96:'internal part fault' };
+const ecuName = id => ECU[id] ?? 'Module ' + id;
+// Mode 6 scaling: id -> [multiplier, unit, decimals]
+const UAS = { 0x01:[1,'',0],0x02:[.1,'',1],0x03:[.01,'',2],0x04:[.001,'',3],0x05:[.0000305,'',4],0x06:[.000305,'',3],0x07:[.25,'rpm',0],0x09:[1,'km/h',0],
+  0x0A:[.000122,'V',3],0x0B:[.001,'V',3],0x0C:[.01,'V',2],0x0D:[.00390625,'mA',2],0x0E:[.001,'A',3],0x0F:[.01,'A',2],0x10:[.001,'s',3],0x11:[.1,'s',1],0x12:[1,'s',0],0x13:[.001,'Ω',3],0x14:[1,'Ω',0],0x15:[1,'kΩ',0],
+  0x17:[.01,'kPa',2],0x18:[.0117,'kPa',2],0x19:[.079,'kPa',2],0x1A:[1,'kPa',0],0x1C:[.01,'°',2],0x1D:[.5,'°',1],0x1E:[.0000305,'ratio',3],0x1F:[.05,'ratio',2],0x20:[.0039062,'ratio',3],0x22:[1,'Hz',0],
+  0x24:[1,'counts',0],0x27:[.01,'g/s',2],0x28:[1,'g/s',0],0x2B:[1,'switches',0],0x2F:[.01,'%',2],0x30:[.001526,'%',2],0x34:[1,'min',0],0x35:[.01,'s',2],
+  0x81:[1,'',0],0x82:[.1,'',1],0x83:[.01,'',2],0x84:[.001,'',3],0x85:[.0000305,'',4],0x86:[.000305,'',3],0x8A:[.000122,'V',3],0x8B:[.001,'V',3],0x8C:[.01,'V',2],0x8E:[.001,'A',3],0x90:[.001,'s',3],
+  0x9C:[.01,'°',2],0x9D:[.5,'°',1],0xA8:[1,'g/s',0],0xAF:[.01,'%',2],0xFC:[.01,'kPa',2],0xFD:[.001,'kPa',3],0xFE:[.25,'Pa',0] };
+const midName = m => ({ 0x01:'O2 sensor before converter, bank 1',0x02:'O2 sensor after converter, bank 1',0x05:'O2 sensor before converter, bank 2',0x06:'O2 sensor after converter, bank 2',0x21:'Catalytic converter, bank 1',0x22:'Catalytic converter, bank 2',0x31:'EGR',0x35:'Cam timing, bank 1',0x36:'Cam timing, bank 2',0x39:'EVAP large leak',0x3A:'EVAP 0.090" leak',0x3B:'EVAP 0.040" leak',0x3C:'EVAP 0.020" leak',0x3D:'EVAP purge flow',
+  0x41:'O2 heater before converter, bank 1',0x42:'O2 heater after converter, bank 1',0x45:'O2 heater before converter, bank 2',0x46:'O2 heater after converter, bank 2',0x81:'Air/fuel balance, bank 1',0x82:'Air/fuel balance, bank 2',0xA1:'Misfire, all cylinders' })[m] ?? (m >= 0xA2 && m <= 0xAD ? 'Misfire, cylinder ' + (m - 0xA1) : 'Monitor ' + hx(m));
+// Test names from Ford's 2013 self-test document
+const tidName = (m, t) => m >= 0xA2 && m <= 0xAD ? { 0x0B:' (average, last 10 drives)', 0x0C:' (this drive)', 0x80:' (rate that can hurt the converter)', 0x81:' (rate that fails emissions)' }[t] ?? '' : m === 0xA1 ? { 0x80:' (rate that can hurt the converter)', 0x81:' (rate that fails emissions)', 0x82:' (highest converter-damage rate)', 0x83:' (highest emissions rate)', 0x84:' (estimated converter temperature)' }[t] ?? '' : m === 0x35 || m === 0x36 ? { 0x80:' (advanced error)', 0x81:' (retarded error)' }[t] ?? '' : '';
+const countOnly = r => r.mid >= 0xA2 && r.mid <= 0xAD && (r.tid === 0x0B || r.tid === 0x0C);
+const MONITORS = [['Misfire',0,0],['Fuel system',0,1],['Components',0,2],['Catalytic converter',1,0],['Heated converter',1,1],['EVAP system',1,2],['Secondary air',1,3],['A/C refrigerant',1,4],['O2 sensors',1,5],['O2 sensor heaters',1,6],['EGR',1,7]];
+
+// Ford-only readings (service 22, read only): id: [name, unit, byte count, decimals, decoder, smallest chart span, source]
+// Codes and scaling come from the open OBDb project (github.com/OBDb, CC BY-SA 4.0).
+// Source 1 = 2012 and 2013 Mustangs answered it. 2 = 2011-2014 Ford F-150s answered it. 3 = later Fords only.
+const u16 = b => b[0] * 256 + b[1], s16 = b => u16(b) << 16 >> 16, s8 = b => b[0] << 24 >> 24;
+const FORD = {
+  0x0307: ['Fuel pump command', '%', 2, 0, b => u16(b) * 100 / 32768, 20, 1],
+  0x030F: ['Commanded air/fuel (lambda)', '', 2, 2, b => u16(b) * 2 / 65536, .2, 1],
+  0x03BD: ['Air/fuel correction (lambda)', '', 2, 3, b => s16(b) / 8192, .1, 1],
+  0x0318: ['Intake cam position', '°', 2, 1, b => s16(b) / 16, 10, 1],
+  0x03BC: ['Intake cam target', '°', 2, 1, b => s16(b) / 16, 10, 1],
+  0x031A: ['Intake cam error', '°', 2, 1, b => s16(b) / 16, 10, 1],
+  0x0316: ['Intake cam solenoid', '%', 2, 0, b => u16(b) * 100 / 32768, 20, 1],
+  0x0319: ['Exhaust cam position', '°', 2, 1, b => s16(b) / 16, 10, 1],
+  0x03BB: ['Exhaust cam target', '°', 2, 1, b => s16(b) / 16, 10, 1],
+  0x031B: ['Exhaust cam error', '°', 2, 1, b => s16(b) / 16, 10, 1],
+  0x0317: ['Exhaust cam solenoid', '%', 2, 0, b => u16(b) * 100 / 32768, 20, 1],
+  0x0338: ['Throttle learned trim', '°', 2, 2, b => s16(b) / 512, 2, 1],
+  0x038E: ['EVAP pressure sensor', 'V', 2, 2, b => u16(b) / 1000, 1, 1],
+  0x0393: ['A/C pressure', 'psi', 2, 0, b => s16(b) * .2900755, 50, 1],
+  0x03E8: ['Octane adjust ratio', '', 2, 2, b => s16(b) / 16384, .5, 1],
+  0x0334: ['Cylinder head temperature', '°F', 2, 0, b => F(s16(b) / 64), 20, 2],
+  0x0304: ['Commanded alternator voltage', 'V', 2, 2, b => u16(b) * .000488, 2, 2],
+  0x0345: ['Misfire events, latest cycle', '', 4, 0, b => b.reduce((a, x) => a * 256 + x, 0), 10, 2],
+  0x0382: ['Misfire signal, cylinder 1', '', 1, 2, b => s8(b) / 64, 1, 2],
+  0x0388: ['Misfire signal, cylinder 2', '', 1, 2, b => s8(b) / 64, 1, 2],
+  0x038A: ['Misfire signal, cylinder 3', '', 1, 2, b => s8(b) / 64, 1, 2],
+  0x038B: ['Misfire signal, cylinder 4', '', 1, 2, b => s8(b) / 64, 1, 2],
+  0x038C: ['Misfire signal, cylinder 5', '', 1, 2, b => s8(b) / 64, 1, 2],
+  0x0398: ['Misfire signal, cylinder 6', '', 1, 2, b => s8(b) / 64, 1, 2],
+  0x03EC: ['Ignition correction, cylinder 1', '°', 2, 1, b => s16(b) / 512, 5, 2],
+  0x0403: ['Knock sensor 1, raw', '', 2, 0, u16, 100, 2],
+  0x0404: ['Knock sensor 2, raw', '', 2, 0, u16, 100, 2],
+  0x1E1C: ['Transmission temperature', '°F', 2, 0, b => F(s16(b) / 16), 20, 2],
+  0x1E12: ['Transmission gear', '', 1, 0, b => b[0], 6, 2],
+  0x1E14: ['Torque converter slip', 'rpm', 2, 0, b => s16(b) / 4, 100, 2]
+};
+// Wheel speeds come from the ABS computer. Published lists disagree on left and right, so the app does not say.
+const FORD_ABS = { 0x2B06: ['Front wheel speed A', 'mph', 1, 0, b => MPH(b[0]), 10, 3], 0x2B07: ['Front wheel speed B', 'mph', 1, 0, b => MPH(b[0]), 10, 3], 0x2B08: ['Rear wheel speed A', 'mph', 1, 0, b => MPH(b[0]), 10, 3], 0x2B09: ['Rear wheel speed B', 'mph', 1, 0, b => MPH(b[0]), 10, 3] };
+const SOURCE = { 1: 'answered on other 2013 Mustangs', 2: 'answered on 2011-2014 F-150s', 3: 'answered on newer Fords' };
+const h4 = n => n.toString(16).toUpperCase().padStart(4, '0');
+const isDid = p => p > 0xFFFF;
+// Each Ford reading gets a number that also says which computer to ask.
+const DID_ECU = ['7E8', '7E9', '768', '738'], didKey = (id, ecu) => Math.max(0, DID_ECU.indexOf(ecu)) * 0x1000000 + 0x220000 + id, didEcu = p => DID_ECU[p >> 24];
+const known = (id, ecu) => (ecu === '768' ? FORD_ABS : ecu === '7E8' || !ecu ? FORD : {})[id];
+function addDid(id, ecu, len) {
+  const key = didKey(id, ecu), n = Math.min(4, len), k = known(id, ecu);
+  PIDS[key] ??= k && k[2] === len ? k : ['Ford ' + h4(id) + (ecu && ecu !== '7E8' ? ' (' + ecuName(ecu) + ')' : '') + ', raw value', '', len, 0, b => b.slice(0, n).reduce((a, x) => a * 256 + x, 0), 4]; return key;
+}
+
+/* ===== 2. Decoding replies ===== */
+const hx = n => n.toString(16).toUpperCase().padStart(2, '0');
+const toBytes = s => (s.match(/../g) || []).map(x => parseInt(x, 16));
+class LinkError extends Error {}
+const LINK_FAIL = [
+  [/UNABLE TO CONNECT/, 'The car is not answering. Turn the key to ON and try again.'],
+  [/LV RESET|LP ALERT|ACT ALERT/, 'The adapter lost power or is going to sleep. Check that it is pushed in fully and the battery is good.'],
+  [/BUFFER FULL|<RX ERROR|<DATA ERROR|DATA ERROR|FB ERROR/, 'A reply arrived damaged. Try again.'],
+  [/CAN ERROR|BUS (BUSY|ERROR|INIT)|ERR\d\d/, 'The adapter reported a wiring or network error. Check that it is pushed in fully and the key is ON.'],
+  [/STOPPED/, 'The request was interrupted. Try again.'],
+  [/^\?$/m, 'The adapter did not understand the request.']
+];
+// Turns adapter text into complete messages. Broken multi-part messages are reported, never guessed at.
+function parseReply(raw, cmd, idLen) {
+  const text = raw.toUpperCase().replace(/>/g, '').replace(/SEARCHING\.*/g, '').replace(/\0/g, '');
+  const lines = text.split(/[\r\n]+/).map(l => l.trim()).filter(Boolean).filter((l, i) => i || l.replace(/\s/g, '') !== cmd);
+  const joined = lines.join('\n');
+  for (const [re, msg] of LINK_FAIL) if (re.test(joined)) throw new LinkError(msg);
+  const out = [], open = {}; let broken = false;
+  if (idLen) {
+    for (const l of lines) {
+      const s = l.replace(/\s/g, '');
+      if (/^NODATA/.test(s) || !/^[0-9A-F]+$/.test(s) || s.length < idLen + 2) { if (!/^NODATA|^OK$/.test(s)) broken = true; continue; }
+      const ecu = s.slice(0, idLen), b = toBytes(s.slice(idLen)), type = b[0] >> 4;
+      if (type === 0) { const n = b[0] & 15; if (b.length - 1 < n || !n) broken = true; else out.push({ ecu, bytes: b.slice(1, 1 + n) }); }
+      else if (type === 1) { if (open[ecu]) broken = true; open[ecu] = { n: (b[0] & 15) * 256 + b[1], seq: 1, bytes: b.slice(2) }; }
+      else if (type === 2) {
+        const o = open[ecu];
+        if (!o || o.seq !== (b[0] & 15)) { broken = true; delete open[ecu]; continue; }
+        o.bytes.push(...b.slice(1)); o.seq = (o.seq + 1) & 15;
+        if (o.bytes.length >= o.n) { out.push({ ecu, bytes: o.bytes.slice(0, o.n) }); delete open[ecu]; }
+      }
+    }
+    if (Object.keys(open).length) broken = true;
+  } else {
+    let cur = null;
+    const finish = () => { if (cur) { if (cur.bytes.length >= cur.n - 3) out.push({ ecu: '', bytes: cur.bytes, n: cur.n }); else broken = true; cur = null; } };
+    for (const l of lines) {
+      const s = l.replace(/\s/g, ''), m = /^([0-9A-F]):([0-9A-F]*)$/.exec(s);
+      if (/^NODATA|^OK$/.test(s)) continue;
+      if (/^[0-9A-F]{3}$/.test(s)) { finish(); cur = { n: parseInt(s, 16), seq: 0, bytes: [] }; }
+      else if (m) { if (!cur || cur.seq !== parseInt(m[1], 16)) { broken = true; cur = null; } else { cur.bytes.push(...toBytes(m[2])); cur.seq = (cur.seq + 1) & 15; } }
+      else if (/^([0-9A-F]{2})+$/.test(s)) { finish(); out.push({ ecu: '', bytes: toBytes(s) }); }
+      else broken = true;
+    }
+    finish();
+  }
+  return { msgs: out, broken };
+}
+// The BlueDriver leaves off the start of each reply (which command it answers). This puts it back,
+// but only when the length and contents fit exactly. Anything else returns null and is reported as unreadable.
+function restore(cmd, m) {
+  const q = toBytes(cmd), svc = q[0], S = svc + 0x40, b = m.bytes, out = [];
+  if (!b.length) return null;
+  if (b[0] === 0x7F && b.length >= 3 && b[1] === svc) return b.slice(0, 3);
+  // Possible true lengths: as sent, or without the filler bytes that pad out the last piece.
+  const cuts = [b]; if (b.length > 7) for (let k = 1; k <= 6; k++) { const tail = b.slice(-k); if (tail.every(x => x === tail[0]) && [0, 0x55, 0xAA, 0xCC, 0xFF].includes(tail[0])) cuts.push(b.slice(0, -k)); else break; }
+  const fit = test => { for (const c of cuts) { const x = test(c); if (x) return x; } return null; };
+  const fixed = (head, n) => { for (let k = 0; k <= head.length; k++) { const need = head.length - k + n; if (b.length === need && head.slice(k).every((x, i) => b[i] === x)) return [...head.slice(0, k), ...b]; } return null; };
+  if (svc === 1) {
+    const size = p => p % 0x20 === 0 || p === 1 ? 4 : PIDS[p]?.[2];
+    if (q.length === 2) return size(q[1]) ? fixed([S, q[1]], size(q[1])) : null;
+    const walk = c => { let i = 1; const seen = new Set(); if (c[0] !== S) return null; while (i < c.length) { const n = size(c[i]); if (!n || !q.slice(1).includes(c[i]) || seen.has(c[i])) return null; seen.add(c[i]); i += 1 + n; } return i === c.length && seen.size ? c : null; };
+    return fit(c => walk(c) ?? walk([S, ...c]) ?? walk([S, q[1], ...c]));
+  }
+  if (svc === 2) { const n = q[1] === 0 ? 4 : q[1] === 2 ? 2 : PIDS[q[1]]?.[2]; return n ? fixed([S, q[1], 0], n) : null; }
+  if (svc === 3 || svc === 7 || svc === 10) return fit(c => c[0] === S && c.length === 2 + 2 * c[1] ? c : c.length === 1 + 2 * c[0] ? [S, ...c] : null);
+  if (svc === 4) return b[0] === S ? b : null;
+  if (svc === 6) {
+    const id = q[1]; if (id % 0x20 === 0) return fixed([S, id], 4);
+    const good = c => { if (c[0] !== S || c.length < 10 || (c.length - 1) % 9) return null; for (let i = 1; i < c.length; i += 9) if (c[i] !== id) return null; return c; };
+    return fit(c => good(c) ?? good([S, ...c]) ?? good([S, id, ...c]));
+  }
+  if (svc === 9) {
+    if (q[1] !== 2) return b[0] === S && b[1] === q[1] ? b : [S, q[1], ...b];
+    const v = /[A-Z0-9]{17}/.exec(String.fromCharCode(...b)); return v && b.length <= 23 ? [S, 2, 1, ...b.slice(v.index, v.index + 17)] : null;
+  }
+  if (svc === 0x22) { const [h, l] = q.slice(1), n = m.n; let d = b[0] === S && b[1] === h && b[2] === l ? b.slice(3) : b[0] === h && b[1] === l && b.length > 2 ? b.slice(2) : b; if (n && d.length > n) d = d.slice(0, n); return d.length ? [S, h, l, ...d] : null; }
+  return b[0] === S ? b : null;
+}
+function restoreAll(cmd, r) {
+  if (!r.msgs.length) return r;
+  const each = r.msgs.map(m => restore(cmd, m)), wrap = l => l.map(bytes => ({ ecu: '', bytes }));
+  if (each.every(Boolean)) return { msgs: wrap(each), broken: r.broken };
+  // Perhaps one long reply was split over several lines without labels.
+  if (r.msgs.length > 1) { const whole = restore(cmd, { bytes: r.msgs.flatMap(m => m.bytes) }); if (whole && !/^(01|22)/.test(cmd)) return { msgs: wrap([whole]), broken: r.broken }; }
+  return { msgs: wrap(each.filter(Boolean)), broken: true };
+}
+const dtcText = (a, b) => 'PCBU'[a >> 6] + ((a >> 4) & 3) + (a & 15).toString(16).toUpperCase() + hx(b);
+const bitmap = (base, b) => { const r = []; for (let i = 0; i < 32; i++) if (b[i >> 3] & (0x80 >> (i & 7))) r.push(base + i + 1); return r; };
+function parseMode6(bytes) {
+  const rows = [];
+  for (let i = 1; i + 9 <= bytes.length; i += 9) {
+    const [mid, tid, uas, a, b, c, d, e, f] = bytes.slice(i, i + 9), u = UAS[uas], sg = uas >= 0x80;
+    const conv = (h, l) => { let v = h * 256 + l; if (sg && v > 32767) v -= 65536; return v; };
+    const v = conv(a, b), lo = conv(c, d), hi = conv(e, f);
+    rows.push({ mid, tid, raw: v, value: v * (u?.[0] ?? 1), min: lo * (u?.[0] ?? 1), max: hi * (u?.[0] ?? 1), unit: u ? u[1] : 'raw', dec: u?.[2] ?? 0,
+      status: v === 0 && lo === 0 && hi === 0 ? 'notrun' : v >= lo && v <= hi ? 'pass' : 'fail' });
+  }
+  return rows;
+}
+function parseMulti(bytes) {
+  const o = {}; let i = 1;
+  while (i < bytes.length) { const p = PIDS[bytes[i]]; if (!p || i + 1 + p[2] > bytes.length) break; o[bytes[i]] = p[4](bytes.slice(i + 1, i + 1 + p[2])); i += 1 + p[2]; }
+  return o;
+}
+
+/* ===== 3. Connections ===== */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+// Common part: one command at a time, each reply ends with ">".
+class Link {
+  buf = ''; waiter = null; chain = Promise.resolve(); alive = true; onclose = () => {}; ontraffic = () => {};
+  feed(t) { this.buf += t; if (this.waiter && this.buf.includes('>')) { const r = this.buf; this.buf = ''; const w = this.waiter; this.waiter = null; w(r); } }
+  lost(msg) { if (!this.alive) return; this.alive = false; if (this.waiter) { const w = this.waiter; this.waiter = null; w(null); } this.onclose(msg); }
+  send(cmd, timeout = 5000) {
+    const p = this.chain.then(async () => {
+      if (!this.alive) throw new LinkError('Not connected.');
+      this.buf = '';
+      let timer;
+      const got = new Promise(res => { this.waiter = res; timer = setTimeout(() => { this.waiter = null; res(undefined); }, timeout); });
+      try { await this.write(cmd); } catch (e) { clearTimeout(timer); this.waiter = null; this.lost('The adapter was disconnected.'); throw new LinkError('The adapter was disconnected.'); }
+      const r = await got; clearTimeout(timer);
+      if (r === null) throw new LinkError('The adapter was disconnected.');
+      if (r === undefined) { this.ontraffic(cmd, '(no reply)'); await this.recover(); throw new LinkError('The adapter did not reply in time.'); }
+      this.ontraffic(cmd, r); return r;
+    });
+    this.chain = p.catch(() => {}); return p;
+  }
+  async recover() { await sleep(300); this.buf = ''; }
+}
+class SerialLink extends Link {
+  headers = true; name = 'USB / COM adapter';
+  static async open(port) {
+    let lastErr;
+    for (const baud of [115200, 38400, 9600]) {
+      const l = new SerialLink(); l.port = port;
+      try { await port.open({ baudRate: baud, bufferSize: 8192 }); }
+      catch (e) { throw new LinkError('Windows would not open that port. Close any other scan program (such as OBDwiz), unplug the adapter, plug it back in and try again.'); }
+      l.writer = port.writable.getWriter(); l.pump();
+      try { await l.write(''); await sleep(250); const id = await l.send('ATI', 2500); if (/ELM|OBD|STN/i.test(id)) { l.id = id.replace(/ATI|>/gi, '').trim(); return l; } }
+      catch (e) { lastErr = e; }
+      await l.close();
+    }
+    throw new LinkError('That port opened, but nothing on it answered like an OBD adapter. Pick a different port, and check that the adapter is plugged into the car.');
+  }
+  async pump() {
+    const dec = new TextDecoder(); this.reader = this.port.readable.getReader();
+    try { for (;;) { const { value, done } = await this.reader.read(); if (done) break; this.feed(dec.decode(value, { stream: true })); } }
+    catch (e) { } finally { try { this.reader.releaseLock(); } catch (e) { } this.lost('The adapter was disconnected.'); }
+  }
+  write(cmd) { return this.writer.write(new TextEncoder().encode(cmd + '\r')); }
+  async recover() { try { await this.write(''); } catch (e) { } await super.recover(); }
+  async close() { this.onclose = () => {}; try { await this.reader.cancel(); } catch (e) { } try { this.writer.releaseLock(); } catch (e) { } await sleep(30); try { await this.port.close(); } catch (e) { } this.alive = false; }
+}
+// BlueDriver over Bluetooth. Unofficial: message format as documented by the open-source @capgo/capacitor-bluedriver project.
+const BD = { svc: '331a36f5-2459-45ea-9d95-6142f0c4b307', cmd: 'a9da6040-0823-4995-94ec-9ce41ca28833', data: 'a73e9a10-628f-4494-a099-12efaf72258f', pair: '12e868e7-c926-4906-96c8-a7ee81d4b1b3' };
+const limit = (p, ms, what) => { let t; return Promise.race([p, new Promise((_, no) => t = setTimeout(() => no(new Error('no answer after ' + ms / 1000 + ' s (' + what + ')')), ms))]).finally(() => clearTimeout(t)); };
+class BlueDriverLink extends Link {
+  headers = false; name = 'BlueDriver'; tx = Promise.resolve(); rx = 0; quiet = true; diag = []; static last = [];
+  static code(u8) { return u8.map(b => b === 0x0D || b === 0x3E ? b : b ^ 0x26); }
+  note(t) { this.diag.push(((performance.now() - this.t0) / 1000).toFixed(1) + ' s  ' + t); }
+  async step(what, fn, ms = 10000) {
+    this.at = what;
+    try { const r = await limit(Promise.resolve().then(fn), ms, what); this.note('OK    ' + what); return r; }
+    catch (e) { this.note('FAIL  ' + what + ': ' + (e?.name ?? '') + ' ' + (e?.message ?? e)); throw e; }
+  }
+  static async open(onstep = () => {}) {
+    const dev = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: 'BlueDriv' }, { namePrefix: 'LSB2-' }, { services: [BD.svc] }], optionalServices: [BD.svc, '0000180a-0000-1000-8000-00805f9b34fb'] });
+    const l = new BlueDriverLink(); l.dev = dev; l.t0 = performance.now(); BlueDriverLink.last = l.diag; l.note('Found ' + (dev.name ?? 'a device with no name'));
+    dev.addEventListener('gattserverdisconnected', () => { l.note('The BlueDriver dropped the connection'); l.lost('The BlueDriver disconnected.'); });
+    const go = (w, f, ms) => { onstep('BlueDriver: ' + w + '…'); return l.step(w, f, ms); };
+    try {
+      let gatt; try { gatt = await go('open connection', () => dev.gatt.connect(), 15000); } catch (e) { await sleep(1000); gatt = await go('open connection, second try', () => dev.gatt.connect(), 15000); }
+      const svc = await go('find BlueDriver service', () => gatt.getPrimaryService(BD.svc));
+      l.c = await go('find command channel', () => svc.getCharacteristic(BD.cmd)); l.d = await go('find data channel', () => svc.getCharacteristic(BD.data));
+      const props = c => { try { return ['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'].filter(k => c.properties?.[k]).join(', ') || 'none listed'; } catch (e) { return 'unknown'; } };
+      l.note('Command channel allows: ' + props(l.c)); l.note('Data channel allows: ' + props(l.d));
+      l.note('Browser offers: ' + ['writeValueWithoutResponse', 'writeValueWithResponse', 'writeValue'].filter(k => typeof l.d[k] === 'function').join(', '));
+      l.d.addEventListener('characteristicvaluechanged', e => {
+        const v = e.target?.value ?? l.d.value; if (!v) { l.note('Data arrived but was empty'); return; }
+        const u = v.buffer ? new Uint8Array(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength)) : new Uint8Array(v);
+        if (!u.length) return;
+        l.rx++; if (l.starting && l.rx < 40) l.note('Got ' + u.length + ' bytes: ' + String.fromCharCode(...BlueDriverLink.code(u)).replace(/[^\x20-\x7e]/g, '.'));
+        l.put(l.d, new Uint8Array([1, u.length, 0])).catch(x => { if (l.starting) l.note('Reply receipt failed: ' + x?.message); });
+        l.feed(String.fromCharCode(...BlueDriverLink.code(u)));
+      });
+      l.starting = true;
+      await go('listen on command channel', () => l.c.startNotifications()).catch(() => {});
+      await go('listen on data channel', () => l.d.startNotifications());
+      await go('listen on status channel', async () => (await svc.getCharacteristic('75a9f022-af03-4e41-b4bc-9de90a47d50b')).startNotifications(), 5000).catch(() => {});
+      await go('pair (accept if your phone asks)', async () => (await svc.getCharacteristic(BD.pair)).readValue(), 20000).catch(() => {});
+      const credit = () => l.put(l.d, new Uint8Array([0, 0xFF, 0x7F]));
+      const say = (cmd, ms) => go('send ' + cmd, () => l.send(cmd, ms), ms + 3000);
+      let awake = false;
+      // First with writes that don't wait for an answer, as the iPhone plugin does; then the other way round.
+      for (const quiet of [true, true, false]) {
+        l.quiet = quiet; l.note('Trying writes ' + (quiet ? 'without' : 'with') + ' response');
+        try { await go('open data window', credit); await sleep(quiet ? 200 : 500); await say('LMI', 4500); awake = true; break; } catch (e) { if (!l.alive || dev.gatt.connected === false) throw e; }
+      }
+      if (!awake) throw new Error('no reply to the first command');
+      for (const c of ['LMD', 'LML0', 'LMI', 'LMD', 'LMDP', 'LMI', 'LMX1', 'LMX0', 'LMX1']) {
+        await sleep(50); const r = await say(c, c === 'LMDP' ? 9000 : 5000);
+        if (c === 'LMDP') l.proto = r.replace(/LMDP|OK|>/g, '').trim()[0]; if (c === 'LMI') l.id = r.replace(/LMI|OK\b|>/g, '').trim();
+      }
+      l.starting = false; return l;
+    } catch (e) { const at = l.at; await l.close(); throw new LinkError('The BlueDriver was found, but the connection stopped at this step: ' + at + '.'); }
+  }
+  // Data-channel writes never wait for a response. Command writes do so only if that is all the channel allows.
+  put(ch, bytes) {
+    const p = this.tx.then(async () => {
+      const wo = ['writeValueWithoutResponse', 'writeValue', 'writeValueWithResponse'], wr = ['writeValueWithResponse', 'writeValue', 'writeValueWithoutResponse'];
+      const quiet = this.quiet && !(ch === this.c && ch.properties?.write && !ch.properties?.writeWithoutResponse);
+      let err; for (const k of quiet ? wo : wr) if (typeof ch[k] === 'function') { try { return await limit(ch[k](bytes), 3000, 'write'); } catch (e) { err = e; if (!this.alive) break; } }
+      if (this.starting) this.note('Write failed: ' + (err?.name ?? '') + ' ' + (err?.message ?? '')); throw err ?? new Error('this browser cannot write');
+    });
+    this.tx = p.catch(() => {}); return p;
+  }
+  write(cmd) { return this.put(this.c, BlueDriverLink.code(new TextEncoder().encode(cmd + '\r'))); }
+  async close() { this.onclose = () => {}; this.alive = false; try { this.dev.gatt.disconnect(); } catch (e) { } }
+}
+// A pretend car that answers with the same raw text a real adapter would, so the whole app gets exercised.
+class SimLink extends Link {
+  name = 'Simulated car'; id = 'Simulated adapter'; sim = true; t0 = performance.now(); sh = '7DF';
+  st = { stored: [0x0305], pending: [0x0355], perm: [0x0305], cleared: false, mis: 14 };
+  constructor(headers = true, trim = '') { super(); this.headers = headers; this.trim = trim; this.proto = '6'; }
+  async write(cmd) { setTimeout(() => this.feed(this.answer(cmd) + '\r\r>'), /^22/.test(cmd) ? 2 : 18); }
+  async close() { this.alive = false; }
+  car() {
+    const t = (performance.now() - this.t0) / 1000, p = t % 60, L = (a, b, k) => a + (b - a) * Math.min(1, Math.max(0, k)), n = Math.sin(t * 7) * .5 + Math.sin(t * 17) * .5;
+    let kph = p < 10 ? 0 : p < 22 ? L(0, 88, (p - 10) / 12) : p < 45 ? 88 : p < 55 ? L(88, 0, (p - 45) / 10) : 0;
+    const pull = p >= 10 && p < 22, gear = kph < 18 ? 1 : kph < 32 ? 2 : kph < 48 ? 3 : kph < 64 ? 4 : kph < 82 ? 5 : 6;
+    let rpm = kph < 6 ? 680 + n * 15 : Math.max(900, kph * [0, 112, 63, 41, 31, 23, 18.5][gear]) * (pull ? 1.1 : 1);
+    const bad = pull && p > 13 && p < 19; if (bad) { rpm -= Math.abs(Math.sin(t * 11)) * 160; this.st.mis += .12; }
+    return { t, gear, kph, rpm, thr: pull ? 46 + n * 3 : kph > 80 ? 19 + n : 13, load: pull ? 78 + n * 4 : kph > 80 ? 34 + n * 2 : 22 + n, cool: L(72, 91, t / 90), v: 14.1 + n * .05, st: Math.sin(t * 2.2) * 3 + (bad ? 8 : 0), o1: .45 + .38 * Math.sin(t * 5), o2: .66 + .04 * Math.sin(t * .8) };
+  }
+  pid(p) {
+    const c = this.car(), w = n => { n = Math.max(0, Math.min(65535, Math.round(n))); return [n >> 8, n & 255]; }, P = x => [Math.max(0, Math.min(255, Math.round(x * 2.55)))];
+    const T = x => [Math.round((x + 100) * 1.28)];
+    const all = { 0x01: this.st.cleared ? [0, 7, 0x65, 0x65] : [0x81, 7, 0x65, 0x04], 0x04: P(c.load), 0x05: [Math.round(c.cool + 40)], 0x06: T(c.st), 0x07: T(3.1), 0x08: T(c.st * .8 + 1), 0x09: T(2.3), 0x0C: w(c.rpm * 4), 0x0D: [Math.round(c.kph)], 0x0E: [Math.round((18 + 64) * 2)], 0x0F: [54], 0x10: w(c.rpm * c.load / 8), 0x11: P(c.thr), 0x13: [0x33], 0x19: [Math.round((c.o2 + .02) * 200), 255], 0x34: [...w(32768 * (1 + (c.o1 - .45) * .06)), 128, 0], 0x38: [...w(32768 * (1.01 + (c.o1 - .45) * .05)), 128, 0], 0x3D: w((505 + 40) * 10), 0x15: [Math.round(c.o2 * 200), 255], 0x1C: [1], 0x1F: w(c.t), 0x21: w(this.st.cleared ? 0 : 38), 0x2E: P(c.kph > 80 ? 40 : 0), 0x2F: P(62), 0x30: [this.st.cleared ? 0 : 9], 0x31: w(this.st.cleared ? 0 : 180), 0x33: [99], 0x3C: w((520 + 40) * 10), 0x42: w(c.v * 1000), 0x43: w(c.load * 2.3), 0x44: w(32768), 0x45: P(c.thr - 10), 0x46: [43], 0x47: P(c.thr), 0x49: P(c.thr), 0x4C: P(c.thr) };
+    if (p % 0x20) return all[p]; if (p > 0x40) return; const m = [0, 0, 0, 0]; for (const k of [...Object.keys(all).map(Number), 0x20, 0x40]) if (k > p && k <= p + 32) m[(k - p - 1) >> 3] |= 0x80 >> ((k - p - 1) & 7); return m;
+  }
+  answer(cmd) {
+    if (/^AT/.test(cmd)) { if (cmd.startsWith('ATSH')) { this.sh = cmd.slice(4); return 'OK'; } return cmd === 'ATI' ? 'ELM327 v1.4b' : cmd === 'ATRV' ? this.car().v.toFixed(1) + 'V' : cmd === 'ATDPN' ? '6' : 'OK'; }
+    if (cmd.startsWith('LM')) return 'OK';
+    let lim = 99; if (cmd.length % 2) { lim = parseInt(cmd.slice(-1), 16); cmd = cmd.slice(0, -1); }
+    const q = toBytes(cmd), m = q[0], out = [], add = (b, e = '7E8') => { if (this.sh === '7DF' || this.sh === '7E0' ? e === '7E8' : MODULES.some(x => x[1] === this.sh && x[2] === e)) out.push([e, b]); };
+    if (m === 1) { const r = [0x41]; for (const p of q.slice(1)) { const d = this.pid(p); if (d) r.push(p, ...d); } if (r.length > 1) add(r); }
+    if (m === 2) { const k = this.st.cleared, d = { 0: [0x7F, 0x18, 0x80, 0], 2: k ? [0, 0] : [3, 5], 8: [130], 9: [131], 4: [200], 5: [131], 6: [137], 7: [132], 0x0C: [0x28, 0xF0], 0x0D: [47], 0x11: [120] }[q[1]]; if (d && !(k && q[1] !== 2 && q[1])) add([0x42, q[1], 0, ...d]); }
+    const codes = (s, l) => { add([s, l.length, ...l.flatMap(c => [c >> 8, c & 255])]); };
+    if (m === 3) codes(0x43, this.st.stored); if (m === 7) codes(0x47, this.st.pending); if (m === 10) codes(0x4A, this.st.perm);
+    if (m === 4) { Object.assign(this.st, { stored: [], pending: [], cleared: true, mis: 0 }); add([0x44]); }
+    if (m === 6) {
+      const mi = Math.floor(this.st.mis), w = n => [n >> 8, n & 255], T = (tid, u, v, lo, hi) => [q[1], tid, u, ...w(v), ...w(lo), ...w(hi)], cyl = n => [...T(0x0B, 0x24, n >> 1, 0, 65535), ...T(0x0C, 0x24, n, 0, 65535), ...T(0x80, 0x2F, n ? 310 : 0, 0, 1200), ...T(0x81, 0x2F, n ? 180 : 0, 0, 100)];
+      const M = { 0x01: T(0x81, 0x01, 61, 20, 65535), 0x05: T(0x81, 0x01, 58, 20, 65535), 0x02: T(5, 0x10, 0, 0, 0), 0x06: T(5, 0x10, 0, 0, 0), 0x21: T(0x80, 0x20, 76, 0, 192), 0x22: T(0x80, 0x20, 118, 0, 192), 0x35: [...T(0x80, 0x1C, 120, 0, 1000), ...T(0x81, 0x1C, 90, 0, 1000)], 0x36: [...T(0x80, 0x1C, 150, 0, 1000), ...T(0x81, 0x1C, 110, 0, 1000)], 0x41: T(0x81, 0x0E, 476, 200, 1200), 0x45: T(0x81, 0x0E, 470, 200, 1200), 0x81: T(0x80, 0x20, 60, 0, 256), 0x82: T(0x80, 0x20, 71, 0, 256), 0xA1: T(0x80, 0x2F, mi ? 52 : 0, 0, 1200) };
+      for (let c = 1; c <= 6; c++) M[0xA1 + c] = cyl(c === 5 ? mi : 0);
+      if (q[1] % 0x20) { if (M[q[1]]) add([0x46, ...M[q[1]]]); }
+      else { const b = [0, 0, 0, 0]; for (const k of [...Object.keys(M).map(Number), 0x20, 0x40, 0x60, 0x80, 0xA0]) if (k > q[1] && k <= q[1] + 32) b[(k - q[1] - 1) >> 3] |= 0x80 >> ((k - q[1] - 1) & 7); if (b.some(Boolean)) add([0x46, q[1], ...b]); }
+    }
+    if (m === 0x19) {
+      if (this.sh === '7E0') add([0x59, 2, 0xFF, ...(this.st.cleared ? [] : [0x03, 0x05, 0, 0x2F, 0x03, 0x55, 0, 0x04])]);
+      if (this.sh === '760') add([0x59, 2, 0xFF, 0x40, 0x34, 0x64, 0x2F, 0xC1, 0x00, 0x00, 0x08], '768');
+      if (this.sh === '730') add([0x59, 2, 0xFF], '738'); if (this.sh === '737') add([0x59, 2, 0xFF], '73F');
+    }
+    if (m === 0x22) {
+      const id = q[1] * 256 + q[2], c = this.car(), w = n => { n = Math.round(n) & 65535; return [n >> 8, n & 255]; }, i = Math.floor(c.t), miss = Math.floor(this.st.mis), pull = c.load > 60, cam = pull ? -18 : c.kph > 80 ? -10 : 0, exh = pull ? 9 : c.kph > 80 ? 40 : 0, n = Math.sin(c.t * 9) * .4;
+      const E = { 0x0307: w(31.5 * 327.68), 0x030F: w(32768), 0x0316: w(44 * 327.68), 0x0317: w(44 * 327.68), 0x0318: w((cam + n) * 16), 0x03BC: w(cam * 16), 0x031A: w(n * 16), 0x0319: w((exh + n) * 16), 0x03BB: w(exh * 16), 0x031B: w(n * 16), 0x0338: w(290), 0x038E: w(2650), 0x0393: w(360), 0x03BD: w(80), 0x03E8: [0, 0], 0x0334: w((c.cool + 6) * 64), 0x0304: w(14.2 / .000488), 0x0345: [0, 0, miss >> 8, miss & 255],
+        0x0382: [2], 0x0388: [1], 0x038A: [3], 0x038B: [1], 0x038C: [pull ? 200 + i % 9 : 254], 0x0398: [2], 0x03EC: w(-1.5 * 512), 0x0403: w(210 + 40 * Math.abs(n)), 0x0404: w(205 + 40 * Math.abs(n)), 0x1E1C: w((38 + Math.min(48, c.t / 3)) * 16), 0x1E12: [c.gear], 0x1E14: w(pull ? 240 : 20), 0x05FF: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 0x0600: [i & 255] }, k = Math.round(c.kph), B = { 0x2B06: [k], 0x2B07: [i % 9 === 4 ? 0 : k], 0x2B08: [k], 0x2B09: [k] };
+      const say = (tab, e) => add(tab[id] ? [0x62, q[1], q[2], ...tab[id]] : [0x7F, 0x22, id === 0x0500 ? 0x22 : 0x31], e); say(E, '7E8'); say(B, '768'); say({}, '738');
+    }
+    if (m === 9 && q[1] === 2) add([0x49, 2, 1, ...new TextEncoder().encode('1SIMULATED0000001')]);
+    if (m === 9 && q[1] === 0) add([0x49, 0, 0x54, 0, 0, 0]);
+    if (!out.length) return 'NO DATA';
+    return out.map(([e, b]) => this.trim ? this.trimmed(b, m, q.length) : this.wire(e, b)).join('\r').split('\r').slice(0, lim).join('\r');
+  }
+  trimmed(b, m, n) {
+    const t = b.slice(b[0] === 0x7F ? 0 : { 1: n > 2 ? 1 : 2, 2: 3, 3: 1, 7: 1, 10: 1, 4: 0, 6: 2, 9: 2, 0x22: 3, 0x19: 2 }[m]), H = a => a.map(hx).join(' ') + ' ';
+    if (b.length < 8 || this.trim === 'line') return H(t);
+    const pad = [...t]; while ((pad.length + b.length - t.length - 6) % 7) pad.push(0);
+    if (this.trim === 'split') { const L = []; for (let i = 0; i < t.length; i += 7) L.push(H(t.slice(i, i + 7))); return L.join('\r'); }
+    const L = [(this.trim === 'full' ? b.length : t.length).toString(16).toUpperCase().padStart(3, '0')], f = 6 - (b.length - t.length); L.push('0: ' + H(pad.slice(0, f)));
+    for (let i = f, k = 1; i < pad.length; i += 7, k++) L.push((k & 15).toString(16).toUpperCase() + ': ' + H(pad.slice(i, i + 7))); return L.join('\r');
+  }
+  wire(e, b) {
+    const H = a => a.map(hx).join('');
+    if (this.headers) {
+      if (b.length < 8) return e + hx(b.length) + H(b);
+      const L = [e + hx(0x10 | b.length >> 8) + hx(b.length & 255) + H(b.slice(0, 6))];
+      for (let i = 6, s = 1; i < b.length; i += 7, s++) { const c = b.slice(i, i + 7); while (c.length < 7) c.push(0xAA); L.push(e + hx(0x20 | s & 15) + H(c)); } return L.join('\r');
+    }
+    if (b.length < 8) return H(b);
+    const L = [b.length.toString(16).toUpperCase().padStart(3, '0'), '0:' + H(b.slice(0, 6))];
+    for (let i = 6, s = 1; i < b.length; i += 7, s++) { const c = b.slice(i, i + 7); while (c.length < 7) c.push(0xAA); L.push((s & 15).toString(16).toUpperCase() + ':' + H(c)); } return L.join('\r');
+  }
+}
+
+/* ===== 4. Talking to the car ===== */
+class Car {
+  constructor(link) { this.link = link; this.idLen = link.headers ? 3 : 0; this.multi = true; this.count = link.headers; this.supported = []; this.ecus = []; this.didCount = link.headers; this.odd = []; this.replies = 1; }
+  async start() {
+    const l = this.link;
+    if (l.headers) {
+      await l.send('ATZ', 6000).catch(() => {});
+      for (const c of ['ATE0', 'ATL0', 'ATS0', 'ATH1', 'ATCAF1', 'ATAT1']) await l.send(c);
+      let ok = false, err;
+      for (const sp of ['ATSP6', 'ATSP0']) {
+        await l.send(sp);
+        try { const r = await l.send('0100', 15000); const n = (await l.send('ATDPN')).replace(/ATDPN|[>\s]/g, '').slice(-1); this.idLen = '79'.includes(n) ? 8 : 3; this.proto = n; if ('6789'.includes(n) && parseReply(r, '0100', this.idLen).msgs.length) { ok = true; break; } } catch (e) { err = e; }
+      }
+      if (!ok) throw err ?? new LinkError('The adapter works, but the car is not answering. Turn the key to ON and connect again.');
+    } else this.proto = l.proto;
+    for (let base = 0; base <= 0x60; base += 0x20) {
+      const r = await this.engineBits('01' + hx(base)); if (!r) break;
+      const s = bitmap(base, r.slice(2, 6)); this.supported.push(...s); if (!s.includes(base + 0x20)) break;
+    }
+    this.ecus = [...new Set((await this.ask('0100')).msgs.map(m => m.ecu))];
+    if (!this.supported.length) throw new LinkError(this.odd.length ? 'The car answered, but in a form this app cannot read yet. Copy the details below and send them to Claude.' : 'The car is not answering. Turn the key to ON and connect again.');
+  }
+  // status: ok | nodata | unsupported ; broken = some of the reply was lost
+  async ask(cmd, timeout) {
+    const raw = await this.link.send(cmd, timeout), svc = parseInt(cmd.slice(0, 2), 16); let p;
+    if (this.idLen) p = parseReply(raw, cmd, this.idLen);
+    else {
+      if (/^[\s>]*\?[\s>]*$/.test(raw)) return { msgs: [], neg: [], broken: false, status: 'unsupported' };
+      p = restoreAll(cmd, parseReply(raw, cmd, 0));
+      if (p.broken && !this.odd.some(o => o[0] === cmd)) this.odd.push([cmd, raw]);
+    }
+    const { msgs, broken } = p;
+    const good = msgs.filter(m => m.bytes[0] === svc + 0x40), neg = msgs.filter(m => m.bytes[0] === 0x7F && m.bytes[1] === svc && m.bytes[2] !== 0x78);
+    return { msgs: good, neg, broken, status: good.length ? 'ok' : neg.length ? 'unsupported' : broken ? 'broken' : 'nodata' };
+  }
+  isEngine(m) { return this.idLen === 0 || (this.idLen === 3 ? m.ecu === '7E8' : m.ecu.endsWith('10')); }
+  async engineBits(cmd) {
+    if (this.idLen) return this.engine(cmd);
+    const want = parseInt(cmd.slice(2, 4), 16), bits = b => b.slice(cmd === '0101' ? 4 : 2, cmd === '0101' ? 5 : 6).reduce((a, x) => a + x.toString(2).replace(/0/g, '').length, 0);
+    let r; for (let i = 0; i < 2; i++) { r = await this.ask(cmd); if (!r.broken) break; }
+    const l = r.msgs.filter(m => m.bytes[1] === want).map(m => m.bytes).sort((a, b) => bits(b) - bits(a));
+    if (cmd === '0100') this.replies = Math.max(1, l.length); return l[0] ?? null;
+  }
+  async engine(cmd) {
+    const want = parseInt(cmd.slice(2, 4), 16), ok = m => m.bytes[1] === want && this.isEngine(m);
+    for (let i = 0; i < 2; i++) { const r = await this.ask(cmd); const m = r.msgs.find(ok); if (m) return m.bytes; if (!r.broken) return null; }
+    return null;
+  }
+  async read(pid) { if (!this.supported.includes(pid)) return null; const b = await this.engine('01' + hx(pid)); return b && b.length >= 2 + PIDS[pid][2] ? PIDS[pid][4](b.slice(2)) : null; }
+  async codes(mode) {
+    let r;
+    for (let i = 0; i < 2; i++) { r = await this.ask(mode, 8000); if (!r.broken && r.status === 'ok') break; }
+    const list = []; let bad = r.broken;
+    for (const m of r.msgs) {
+      const n = m.bytes[1], d = m.bytes.slice(2); if (d.length < n * 2) bad = true;
+      for (let i = 0; i + 1 < d.length && i < n * 2; i += 2) if (d[i] || d[i + 1]) list.push({ code: dtcText(d[i], d[i + 1]), ecu: m.ecu });
+    }
+    return { list, ok: r.status === 'ok' && !bad && r.msgs.some(m => this.isEngine(m)), status: bad ? 'broken' : r.status, partial: !this.idLen && mode !== '0A' && r.msgs.length > 0 && r.msgs.length < this.replies };
+  }
+  async readiness() {
+    const b = await this.engineBits('0101'); if (!b || b.length < 6) return null;
+    const [A, B, C, D] = b.slice(2);
+    return { mil: !!(A & 128), count: A & 127, mon: MONITORS.map(([name, g, bit]) => ({ name, has: !!((g ? C : B) >> bit & 1), done: !((g ? D : B >> 4) >> bit & 1) })).filter(m => m.has) };
+  }
+  async freeze() {
+    const c = await this.engine('020200'); if (!c) return null;
+    if (!c[3] && !c[4]) return { code: null, rows: [] };
+    const sup = await this.engine('020000'), rows = [];
+    if (sup) for (const p of bitmap(0, sup.slice(3, 7))) if (PIDS[p]) { const b = await this.engine('02' + hx(p) + '00'); if (b && b.length >= 3 + PIDS[p][2]) rows.push([p, PIDS[p][4](b.slice(3))]); }
+    return { code: dtcText(c[3], c[4]), rows };
+  }
+  async mids() {
+    if (this._mids) return this._mids; let r = [];
+    for (let base = 0; base <= 0xE0; base += 0x20) { const b = await this.engine('06' + hx(base)); if (!b) break; const s = bitmap(base, b.slice(2, 6)); r.push(...s); if (!s.includes(base + 0x20)) break; }
+    return this._mids = r.filter(m => m % 0x20);
+  }
+  async mode6(list) {
+    const rows = [], missing = [];
+    for (const m of list) { const b = await this.engine('06' + hx(m)); if (b) rows.push(...parseMode6(b)); else missing.push(m); }
+    rows.missing = missing; return rows;
+  }
+  async misfires() {
+    const m = (await this.mids()).filter(x => x >= 0xA2 && x <= 0xA7); if (!m.length) return null;
+    const rows = await this.mode6(m), out = [];
+    for (const x of m) out.push({ cyl: x - 0xA1, now: rows.find(r => r.mid === x && r.tid === 0x0C)?.raw ?? null, avg: rows.find(r => r.mid === x && r.tid === 0x0B)?.raw ?? null });
+    return out;
+  }
+  async vin() { const r = await this.ask('0902', 8000), m = r.msgs.find(x => this.isEngine(x)); if (!m) return null; const s = String.fromCharCode(...m.bytes.slice(3)).replace(/[^A-Z0-9]/g, ''); return s.length === 17 ? s : null; }
+  async volts() { if (this.link.headers) { const m = /(\d+\.\d+)\s*V/i.exec(await this.link.send('ATRV')); if (m) return +m[1]; } return this.read(0x42); }
+  async engineOnly(on) { await this.talkTo(on ? '7E8' : ''); }
+  // Point the adapter at one computer. ABS, steering and the rest need their own receive address and flow control.
+  async talkTo(ecu) {
+    if (this.idLen !== 3) return; const l = this.link, m = MODULES.find(x => x[2] === ecu && ecu !== '7E8');
+    if (m) {
+      this.away = true;
+      for (const c of ['ATSH' + m[1], 'ATCRA' + m[2]]) if (/\?/.test(await l.send(c))) { await this.talkTo(''); throw new LinkError('This adapter cannot reach the other computers. The engine tests still work.'); }
+      for (const c of ['ATFCSH' + m[1], 'ATFCSD300000', 'ATFCSM1', 'ATSTFF']) await l.send(c);
+      return;
+    }
+    if (this.away) { for (const c of ['ATFCSM0', 'ATCRA', 'ATAR', 'ATST32']) await l.send(c); this.away = false; }
+    await l.send('ATSH' + ({ '7E8': '7E0', '7E9': '7E1' }[ecu] ?? '7DF'));
+  }
+  // Codes from the other computers. Read only. status: ok | silent | refused | broken
+  async modules(tell = () => {}) {
+    if (this.idLen !== 3) return null; const out = [];
+    try {
+      for (const [name, , ecu] of MODULES) {
+        tell(name); await this.talkTo(ecu); const m = { name, ecu, status: 'silent', list: [] }; let neg = false;
+        for (const cmd of ['19028F', '1902FF', '1800FF00']) {
+          let q; for (let i = 0; i < 2; i++) { try { q = await this.ask(cmd, 9000); } catch (e) { if (!this.link.alive) throw e; q = { status: 'broken', msgs: [], broken: true }; } if (q.status === 'ok' && !q.broken) break; if (q.status === 'unsupported') break; }
+          if (q.status === 'unsupported') { neg = true; continue; }
+          if (q.status === 'nodata') { if (neg) continue; break; }   // the first question got silence: nobody there
+          const b = q.msgs.find(x => x.ecu === ecu)?.bytes, uds = cmd[1] === '9', step = uds ? 4 : 3, at = uds ? 3 : 2;
+          if (q.broken || !b || b.length < at || (b.length - at) % step || (uds ? b[1] !== 2 : b[1] * 3 !== b.length - 2)) { m.status = 'broken'; break; }
+          for (let i = at; i < b.length; i += step) { const st = b[i + step - 1]; if (!b[i] && !b[i + 1] || uds && !(st & 0x8F)) continue; m.list.push({ code: dtcText(b[i], b[i + 1]), sub: uds ? b[i + 2] : null, state: !uds ? '' : st & 1 ? 'Failing now' : st & 8 ? 'Stored, passed its last test' : st & 4 ? 'Pending' : 'Failed earlier' }); }
+          m.status = 'ok'; break;
+        }
+        if (m.status === 'silent' && neg) m.status = 'refused'; out.push(m);
+      }
+    } finally { if (this.link.alive) await this.talkTo(''); }
+    return out;
+  }
+  // Which of the known Ford readings this car answers. Asked once per connection.
+  async ford(tell = () => {}) {
+    if (this._ford) return this._ford; const got = [], sets = [['7E8', FORD]]; if (this.idLen === 3) sets.push(['768', FORD_ABS]);
+    try {
+      for (const [ecu, set] of sets) {
+        const ids = Object.keys(set).map(Number); let quiet = 0;
+        try { await this.talkTo(ecu); } catch (e) { if (!this.link.alive) throw e; continue; }
+        for (let i = 0; i < ids.length; i++) { tell(i + 1, ids.length); const d = await this.did(ids[i]); if (d.st === 'noservice') break; if (d.st === 'silent' && ++quiet > 3 && !got.some(k => didEcu(k) === ecu)) break; if (d.st === 'yes' && d.bytes.length === set[ids[i]][2]) got.push(addDid(ids[i], ecu, d.bytes.length)); }
+      }
+    } finally { if (this.link.alive) await this.talkTo(''); }
+    return this._ford = got;
+  }
+  // Ask for one Ford code (service 22, read only). yes = has a value, held = exists but refused now, no = car says it does not exist.
+  async learnRefusal() {
+    if (this.idLen || this.refusal !== undefined) return;
+    const l = []; for (const id of [0xFEF1, 0xFEF2, 0xFEF3]) { try { l.push((await this.link.send('22' + h4(id), 4000)).replace(/[\s>]/g, '')); } catch (e) { l.push(null); } }
+    this.refusal = l[0] && l.every(x => x === l[0]) && /^[0-9A-F]+$/.test(l[0]) ? l[0] : '';
+  }
+  async did(id) {
+    await this.learnRefusal();
+    const cmd = '22' + h4(id);
+    for (let i = 0; i < 3; i++) {
+      let r; const quick = this.didCount && i === 0;
+      try { r = await this.ask(cmd + (quick ? '1' : ''), 3000); }
+      catch (e) { if (!this.link.alive) throw e; if (quick && /understand/.test(e.message)) this.didCount = false; continue; }
+      if (this.refusal && r.msgs.length && r.msgs.every(x => x.bytes.slice(3).map(hx).join('') === this.refusal)) return { st: 'no' };
+      const m = r.msgs.find(x => x.bytes[1] === id >> 8 && x.bytes[2] === (id & 255) && x.bytes.length > 3);
+      if (m) return { st: 'yes', ecu: m.ecu, bytes: m.bytes.slice(3) };
+      if (r.broken || r.msgs.length) continue;
+      const nrc = r.neg.map(x => x.bytes[2]);
+      if (nrc.includes(0x21)) { await sleep(100); continue; }
+      if (nrc.length) { if (nrc.every(n => n === 0x11)) return { st: 'noservice' }; const h = nrc.find(n => ![0x11, 0x12, 0x31].includes(n)); return h ? { st: 'held', nrc: h } : { st: 'no' }; }
+      if (i === 2 || !quick) return { st: 'silent' };
+    }
+    return { st: 'unclear' };
+  }
+  // Several readings per request (up to 6). Drops back to one at a time if the adapter can't do it.
+  async batch(all) {
+    const out = {}, pids = all.filter(p => !isDid(p)), gm = all.filter(isDid);
+    if (gm.length) {
+      if (pids.length) Object.assign(out, await this.batch(pids));
+      let at = '7E8';
+      for (const p of gm.sort((a, b) => a - b)) { const ecu = didEcu(p); if (ecu !== at) await this.talkTo(at = ecu); const d = await this.did(p & 0xFFFF); if (d.st === 'yes') out[p] = PIDS[p][4](d.bytes); }
+      if (at !== '7E8') await this.talkTo('7E8'); return out;
+    }
+    if (this.multi) {
+      for (let i = 0; i < pids.length; i += 6) {
+        const g = pids.slice(i, i + 6), n = 1 + g.reduce((s, p) => s + 1 + PIDS[p][2], 0), frames = n < 8 ? 1 : 1 + Math.ceil((n - 6) / 7);
+        const r = await this.ask('01' + g.map(hx).join('') + (this.count ? frames.toString(16).toUpperCase() : '')).catch(e => { if (!this.link.alive) throw e; return null; });
+        const m = r?.msgs.find(x => this.isEngine(x)); if (m) Object.assign(out, parseMulti(m.bytes));
+      }
+      if (pids.every(p => p in out)) { this.multiOk = true; return out; }
+      if (this.multiOk) return out;             // it works normally: just a dropped reply
+      if (this.count) this.count = false; else this.multi = false;
+      return this.batch(pids);
+    }
+    for (const p of pids) { const b = await this.engine('01' + hx(p)); if (b) out[p] = PIDS[p][4](b.slice(2)); }
+    return out;
+  }
+}
+/* What the numbers suggest. Wording stays at "suggests": these are leads, not verdicts. */
+const where = c => (c <= 3 ? 'on the passenger side, ' : 'on the driver side, ') + ['front', 'middle', 'rear'][(c - 1) % 3];
+function findings(s) {
+  const f = [], add = (level, title, text) => f.push({ level, title, text });
+  const live = [...s.stored.list, ...s.pending.list].map(c => c.code), has = c => live.includes(c);
+  for (const [k, n] of [['stored', 'Stored'], ['pending', 'Pending']]) if (!s[k].ok) add('warn', n + ' codes could not be read fully', 'Do not treat this as "no codes". Run the checkup again.');
+  if (!s.ready) add('warn', 'Check-engine light status could not be read', 'Run the checkup again.');
+  else if (s.ready.mil) add('bad', 'The check-engine light is on', live.length ? 'Codes are listed below.' : 'No engine or transmission code was read, so run the checkup again.');
+  for (const [k, n] of [['stored', 'Stored'], ['pending', 'Pending']]) if (s[k].list.length) add('bad', n + ' codes: ' + [...new Set(s[k].list.map(c => c.code))].join(', '), [...new Set(s[k].list.map(c => c.code))].map(c => c + ': ' + (DTC[c] ?? 'not in this app\'s list')).join('. ') + '. Freeze frame is on the Codes tab.');
+  if (s.mis) {
+    const m = s.mis.filter(c => c.now > 0);
+    const banks = new Set(m.map(c => c.cyl <= 3 ? 1 : 2));
+    if (m.length) add('bad', 'Misfires this drive: ' + m.map(c => `cylinder ${c.cyl} (${c.now})`).join(', '), m.length === 1 ? `Cylinder ${m[0].cyl} is ${where(m[0].cyl)}. Each cylinder has its own coil, so swap that coil with another cylinder's (engine off and cool). If the misfire follows the coil, replace the coil. If it stays, check the plug, then the injector and compression.` : banks.size === 1 ? `All on bank ${[...banks][0]}, the ${[...banks][0] === 1 ? 'passenger' : 'driver'} side. That points to something that side shares, such as its O2 sensor, exhaust or cam timing, before three separate coils.` : 'Both sides are affected, which points to something shared, such as fuel pressure, a vacuum leak or old plugs.');
+    else if (s.mis.every(c => c.now === 0)) add('good', 'No misfires counted this drive', 'The count restarts each drive, so check it again after driving.');
+  }
+  for (let c = 1; c <= 6; c++) if (has('P020' + c)) add('bad', `Cylinder ${c} injector circuit fault`, `This is electrical: the injector, its plug or its wiring. Measure it before replacing plugs${has('P030' + c) ? '. It can also cause the misfire code on the same cylinder' : ''}.`);
+  for (let c = 1; c <= 6; c++) if (has('P035' + c)) add('bad', `Cylinder ${c} coil circuit fault`, `Look at the coil, its plug and its wiring first. It is ${where(c)}.`);
+  if (has('P1285') || has('P1299') || has('P0217')) add('bad', 'The engine reported overheating', 'Do not drive it until the coolant level and the cause are checked. Never open a hot cooling system.');
+  if (['P0720', 'P0721', 'P0722', 'P0723'].some(has)) add('bad', 'Transmission output speed signal fault', 'On these 6-speed automatics this often means the lead frame inside the transmission, and Ford has had recalls on it. It can cause a sudden downshift, so have it checked before driving at speed. Look up the VIN at nhtsa.gov/recalls.');
+  if (['P2104', 'P2105', 'P2106', 'P2110', 'P2111', 'P2112'].some(has)) add('bad', 'Throttle fault, engine power may be limited', 'Check the throttle body, its plug and its wiring. The car may lose power without warning.');
+  if (has('P0457')) add('warn', 'EVAP leak seen after refueling', 'Check the fuel filler opening first for dirt or damage.');
+  for (const m of s.mods ?? []) { const now = m.list.filter(c => c.state === 'Failing now' && !live.includes(c.code)); if (now.length) add('bad', m.name + ': ' + now.length + ' code(s) failing now', now.map(modText).join('. ') + '.'); const old = m.list.filter(c => c.state !== 'Failing now' && !live.includes(c.code)); if (old.length) add('info', m.name + ': ' + old.length + ' stored code(s)' + (old.every(c => c.state) ? ', not failing now' : ''), old.map(modText).join('. ') + '.'); }
+  const mute = (s.mods ?? []).filter(m => m.status !== 'ok' && m.ecu !== '7E8').map(m => m.name); if (mute.length) add('info', 'Codes could not be read from: ' + mute.join(', '), 'This does not mean they have no codes. The car may not have that computer, or it may need a Ford tool such as FORScan.');
+  if (s.vin && !s.sim && (s.vin[7] !== 'M' || s.vin[9] !== 'D')) add('info', 'The VIN does not look like a 2013 Mustang 3.7L V6', 'The codes are still valid, but cylinder locations and hints may not fit this car.');
+  if ((has('P0420') || has('P0430')) && (live.some(c => /^P030/.test(c)) || s.mis?.some(c => c.now > 0))) add('info', 'Fix the misfire before judging the converter', 'Misfires upset the converter test and can damage the converter.');
+  const run = s.now[0x0C] > 400, v = s.volts;
+  if (v != null) {
+    if (run && v < 13) add('warn', `Charging voltage is low: ${v.toFixed(1)} V`, 'With the engine running, about 13.5 to 14.8 V is typical. Check the battery connections, belt and alternator.');
+    else if (run && v > 15.2) add('warn', `Charging voltage is high: ${v.toFixed(1)} V`, 'About 13.5 to 14.8 V is typical. Have the alternator checked.');
+    else if (!run && v < 12.2) add('warn', `Battery is low: ${v.toFixed(1)} V`, 'A rested, charged battery is about 12.6 V. It reads a little lower with the key on.');
+  }
+  if (run) for (const [n, p, q] of [[1, 0x06, 0x07], [2, 0x08, 0x09]]) { const a = s.now[p], b = s.now[q]; if (a == null || b == null) continue; const t = a + b, side = `bank ${n}, ${n === 1 ? 'passenger' : 'driver'} side`; if (t > 12) add('warn', `Running lean on ${side}: fuel trims total +${t.toFixed(0)}%`, 'The computer is adding fuel. If both sides are lean, look for a vacuum leak, a dirty air flow sensor or weak fuel pressure. If only one is, look at that side.'); else if (t < -12) add('warn', `Running rich on ${side}: fuel trims total ${t.toFixed(0)}%`, 'The computer is removing fuel. Common causes are a leaking injector, a purge valve stuck open or a bad O2 sensor.'); }
+  if (s.now[0x05] > 235) add('bad', `Engine is running hot: ${s.now[0x05].toFixed(0)} °F`, 'Shut it off and let it cool. Never open a hot radiator cap.');
+  const tt = s.now[0x221E1C]; if (tt > 230) add(tt > 250 ? 'bad' : 'warn', `Transmission is hot: ${tt.toFixed(0)} °F`, 'Around 200 °F is normal when warm. Let it cool, then check the fluid and cooler.');
+  const nr = s.ready?.mon.filter(m => !m.done) ?? [];
+  if (nr.length) add('info', 'Self-tests not finished: ' + nr.map(m => m.name).join(', '), 'Problems in these areas may not have set a code yet. They finish on their own with normal driving.');
+  if (!f.some(x => x.level === 'bad' || x.level === 'warn')) f.unshift({ level: 'good', title: 'Nothing stood out in what this app can read', text: s.mods ? 'It does not read the body, audio or climate computers.' : 'It read the engine and transmission only, not ABS, airbags or body electronics.' });
+  const o = { bad: 0, warn: 1, info: 2, good: 3 }; return f.sort((x, y) => o[x.level] - o[y.level]);
+}
+const modText = c => c.code + (c.sub == null ? '' : ':' + hx(c.sub)) + ' ' + (DTC[c.code] ?? 'not in this app\'s list') + (FAILS[c.sub] ? ' (' + FAILS[c.sub] + ')' : '');
+const VERSION = 'Mustang version 1 (Dec 30, 2026)';
+/* ===== 5. Screens ===== */
+const $ = s => document.querySelector(s);
+const el = (tag, props = {}, ...kids) => { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (v == null || v === false) continue; if (k.startsWith('on')) n[k] = v; else if (k === 'class') n.className = v; else if (k in n && k !== 'list') n[k] = v; else n.setAttribute(k, v); } n.append(...kids.flat(9).filter(x => x != null && x !== false)); return n; };
+const A = { car: null, link: null, tab: 'Checkup', busy: '', err: '', scan: null, codesAt: '', mode6: null, watch: null, watching: false, live: false, samples: [], marks: [], picks: [...PRESETS['Misfire or stumble']], span: 60, saved: true, traffic: [], volts: null, con: [], gm: [] };
+const TABS = ['Checkup', 'Codes', 'Live data', 'Misfires', 'Self-tests', 'Code finder', 'Raw commands'];
+const LV = { bad: 'Problem', warn: 'Check', info: 'Note', good: 'Good' };
+const fmt = (p, v) => v == null ? '–' : v.toFixed(PIDS[p][3]);
+const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`; };
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const FRAMED = (() => { try { return self !== top; } catch (e) { return true; } })();
+const ask = (title, text, yes, fn) => { const d = el('dialog', {}, el('h2', {}, title), el('p', {}, text), el('div', { class: 'row' }, el('button', { onclick: () => d.close() }, 'Cancel'), el('button', { class: 'go', onclick: () => { d.close(); fn(); } }, yes))); d.onclose = () => d.remove(); document.body.append(d); d.showModal(); };
+// Phones and embedded pages often block plain downloads, so there the file is shown with Share and Copy instead.
+async function save(name, text, sim, type = 'text/plain') {
+  name = (sim ? 'SIMULATED_' : '') + name;
+  if (window.claude?.use) { try { const dl = await claude.use('downloads'); if (dl) { await dl.save({ filename: name, data: new Blob([text], { type }) }); return; } } catch (e) { if (e?.code === 'declined') return; } }
+  if (!IOS && !FRAMED) { const a = el('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return; }
+  const file = new File([text], name, { type }), can = (() => { try { return navigator.canShare?.({ files: [file] }); } catch (e) { return false; } })();
+  const box = el('textarea', { readOnly: true, value: text, 'aria-label': name, style: 'width:100%;height:36vh;font:14px Consolas,monospace' });
+  const d = el('dialog', {}, el('h2', {}, 'Save this file'), el('p', { style: 'overflow-wrap:anywhere' }, name), box, el('div', { class: 'row' }, can && el('button', { class: 'go', onclick: () => navigator.share({ files: [file] }).catch(() => {}) }, 'Share or save'),
+    el('button', { class: can ? '' : 'go', onclick: async e => { try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied'; } catch (x) { box.focus(); box.select(); e.target.textContent = document.execCommand('copy') ? 'Copied' : 'Select the text and copy it'; } } }, 'Copy text'), el('button', { onclick: () => d.close() }, 'Close')));
+  d.onclose = () => d.remove(); document.body.append(d); d.showModal();
+}
+let task = Promise.resolve();
+async function stopLoops() { A.live = false; A.finding = false; A.watching = false; await A.loop; }
+async function run(label, fn) {
+  if (A.busy) return; await stopLoops(); if (A.busy) return;
+  A.busy = label; A.err = ''; draw();
+  try { await fn(); } catch (e) { if (e.name !== 'NotFoundError') { A.err = e instanceof LinkError ? e.message : 'Something went wrong: ' + e.message; if (!(e instanceof LinkError)) console.error(e); } }
+  A.busy = ''; draw();
+}
+const progress = t => { A.busy = t; const s = $('#busy'); if (s) s.textContent = t; };
+async function connect(kind) {
+  // The chooser must open directly from the click, so it comes before anything slow.
+  await run('Connecting…', async () => {
+    let link;
+    if (kind === 'sim') link = new SimLink();
+    else if (kind === 'usb') { const port = await navigator.serial.requestPort(); link = await SerialLink.open(port); }
+    else { BlueDriverLink.last = []; link = await BlueDriverLink.open(progress); }
+    A.traffic = []; link.ontraffic = (c, r) => { A.traffic.push([c, r.replace(/[\r\n]+/g, ' ⏎ ').replace(/>/g, '').trim()]); if (A.traffic.length > 600) A.traffic.shift(); };
+    link.onclose = msg => { A.finding = A.live = A.watching = false; A.car = A.link = null; A.err = msg + (A.saved ? '' : ' Your live-data log is still here: save it from the Live data tab.'); draw(); };
+    try { const car = new Car(link); progress('Waiting for the car to answer…'); await car.start(); A.gm = []; if (!link.alive) throw new LinkError('The adapter was disconnected.');
+      Object.assign(A, { car, link, scan: null, mode6: null, watch: null, tab: 'Checkup' }); loadFinder(car.ecus.includes('7E8') || !link.headers ? (link.headers ? '7E8' : '') : car.ecus[0]); A.picks = PRESETS['Misfire or stumble'].filter(p => car.supported.includes(p)); A.volts = await car.volts().catch(() => null); }
+    catch (e) { link.note?.('FAIL  reading the car: ' + e.message + ''); await link.close(); throw e; }
+  });
+}
+async function disconnect() { await stopLoops(); const l = A.link; A.car = A.link = null; if (l) await l.close(); draw(); }
+async function readCodes(s) {
+  const c = A.car; progress('Reading codes…');
+  s.stored = await c.codes('03'); s.pending = await c.codes('07'); s.perm = await c.codes('0A');
+  progress('Reading freeze frame and readiness…'); s.freeze = await c.freeze(); s.ready = await c.readiness();
+  try { s.mods = await c.modules(n => progress('Reading codes: ' + n + '…')); } catch (e) { if (!A.link) throw e; s.modErr = e.message; }
+}
+async function probe() { const l = await A.car.ford((i, n) => progress(`Checking Ford readings, ${i} of ${n}…`)); A.gm = [...new Set([...A.gm, ...l])]; }
+async function checkup() {
+  await run('Starting…', async () => {
+    const c = A.car, s = { time: new Date().toLocaleString(), sim: !!A.link.sim };
+    s.vin = await c.vin().catch(() => null); await readCodes(s);
+    progress('Reading misfire counts…'); s.mis = await c.misfires();
+    progress('Reading sensors…'); s.now = await c.batch([0x0C, 0x05, 0x06, 0x07, 0x08, 0x09, 0x11, 0x2F, 0x33].filter(p => c.supported.includes(p)));
+    await probe(); const extra = [0x221E1C, 0x220334].filter(p => A.gm.includes(p)); if (extra.length) Object.assign(s.now, await c.batch(extra)); await c.engineOnly(false);
+    s.volts = A.volts = await c.volts(); s.find = findings(s); A.scan = s;
+  });
+}
+function report() {
+  const s = A.scan, L = [], c = x => x.list.length ? x.list.map(d => `${d.code} ${DTC[d.code] ?? ''} [${ecuName(d.ecu)}]`).join('; ') : x.ok ? 'none' : 'COULD NOT READ (' + x.status + ')';
+  L.push(s.sim ? 'SIMULATED CAR - NOT REAL READINGS' : 'Mustang Scan report', s.time, 'VIN ending: ' + (s.vin?.slice(-6) ?? 'not read'), '');
+  if (s.find) { L.push('FINDINGS'); for (const f of s.find) L.push(`- ${LV[f.level]}: ${f.title}. ${f.text}`); L.push(''); }
+  L.push('ENGINE AND TRANSMISSION CODES', 'Stored: ' + c(s.stored), 'Pending: ' + c(s.pending), 'Permanent: ' + (s.perm.ok || s.perm.list.length ? c(s.perm) : 'not reported'));
+  if (s.mods) L.push('', 'OTHER COMPUTERS', ...s.mods.map(m => m.name + ': ' + (m.status === 'ok' ? m.list.map(d => modText(d) + (d.state ? ' [' + d.state + ']' : '')).join('; ') || 'none' : MODSAY[m.status])));
+  else L.push('', 'OTHER COMPUTERS: not read' + (s.modErr ? ' (' + s.modErr + ')' : ''));
+  if (s.freeze?.code) L.push('', 'FREEZE FRAME for ' + s.freeze.code, ...s.freeze.rows.map(([p, v]) => `${PIDS[p][0]}: ${fmt(p, v)} ${PIDS[p][1]}`));
+  if (s.ready) L.push('', 'CHECK-ENGINE LIGHT: ' + (s.ready.mil ? 'on' : 'off'), 'SELF-TEST READINESS', ...s.ready.mon.map(m => `${m.name}: ${m.done ? 'finished' : 'NOT finished'}`));
+  if (s.mis) L.push('', 'MISFIRES (this drive / average of last 10 drives)', ...s.mis.map(m => `Cylinder ${m.cyl}: ${m.now ?? '?'} / ${m.avg ?? '?'}`));
+  if (s.now) L.push('', 'SENSORS', ...Object.entries(s.now).map(([p, v]) => `${PIDS[p][0]}: ${fmt(p, v)} ${PIDS[p][1]}`), 'Battery/charging: ' + (s.volts?.toFixed(1) ?? '?') + ' V');
+  if (A.mode6) L.push('', 'MODE 6 SELF-TESTS', ...A.mode6.rows.map(m6text));
+  return L.join('\r\n');
+}
+const MODSAY = { silent: 'no answer, so its codes are unknown', refused: 'refused to give its codes, so they are unknown', broken: 'reply was damaged, so its codes are unknown' };
+const m6text = r => `${midName(r.mid)}${tidName(r.mid, r.tid)} | test ${hx(r.tid)} | ${r.value.toFixed(r.dec)} ${r.unit} | limits ${r.min.toFixed(r.dec)} to ${r.max.toFixed(r.dec)} | ${r.status}`;
+function clearCodes() {
+  const d = el('dialog', {}, el('h2', {}, 'Clear all codes?'),
+    el('p', {}, 'This erases the engine and transmission codes, the freeze frame and every self-test result. The car will show "not ready" for an emissions check until it has been driven for a while. It cannot be undone.'),
+    el('p', {}, 'The engine must be off with the key ON. Permanent codes stay until the car passes its own tests. ABS, airbag and steering codes are not touched.'),
+    el('p', {}, IOS || FRAMED ? 'A report of the current codes is shown on screen so you can share or copy it.' : 'A report of the current codes is saved to your Downloads folder first.'),
+    el('div', { class: 'row' }, el('button', { onclick: () => d.close() }, 'Keep codes'), el('button', { class: 'danger', onclick: () => { d.close(); doClear(); } }, 'Save report and clear')));
+  d.onclose = () => d.remove(); document.body.append(d); d.showModal();
+}
+const doClear = () => run('Checking the engine is off…', async () => {
+  const rpm = await A.car.read(0x0C);
+  if (rpm == null) throw new LinkError('Engine speed could not be read, so nothing was cleared.');
+  if (rpm > 0 && !A.link.sim) throw new LinkError('The engine is running, so nothing was cleared. Turn it off, turn the key back to ON and try again.');
+  const s = { time: new Date().toLocaleString(), sim: !!A.link.sim, vin: A.scan?.vin }; await readCodes(s); A.scan = s;
+  save('mustang-before-clear_' + stamp() + '.txt', report(), A.scan.sim);
+  progress('Clearing codes…'); const r = await A.car.ask('04', 10000);
+  if (!r.msgs.some(m => A.car.isEngine(m))) { if (A.link.headers || r.neg.length) throw new LinkError('The engine computer did not confirm the clear. Read the codes again to see where things stand.'); }
+  const sure = r.msgs.length > 0;
+  await sleep(1500); const n = { time: new Date().toLocaleString(), sim: s.sim, vin: s.vin }; await readCodes(n); A.scan = n; A.mode6 = null;
+  if (!sure && (!n.stored.ok || n.stored.list.length)) throw new LinkError('The BlueDriver did not confirm the clear, and codes are still showing or could not be read. Turn the key off for 30 seconds, back to ON, then read the codes again.');
+});
+/* live data */
+async function startLive(sure) {
+  if (!A.saved && sure !== true) return ask('Start a new log?', 'The current log has not been saved and will be erased.', 'Erase and start', () => startLive(true));
+  await stopLoops(); if (!A.car || A.busy) return;
+  Object.assign(A, { live: true, samples: [], marks: [], saved: true, err: '', logPids: [...A.picks], logSim: !!A.link.sim, rate: 0, hover: null }); draw();
+  A.loop = (async () => {
+    const car = A.car, pids = A.logPids, t0 = performance.now(); let miss = 0, wake;
+    try {
+      wake = await navigator.wakeLock?.request('screen').catch(() => null);
+      await car.engineOnly(true);
+      while (A.live && A.car === car) {
+        const v = await car.batch(pids).catch(e => { if (!A.link) throw e; return {}; }), t = (performance.now() - t0) / 1000;
+        if (Object.keys(v).length) { miss = 0; A.samples.push({ t, v }); A.saved = false; } else if (++miss >= 5) throw new LinkError('The car stopped answering, so logging stopped. Everything up to then is kept.');
+        const s = A.samples, k = s.findLastIndex(x => x.t < t - 3); A.rate = s.length > 2 ? (s.length - 1 - Math.max(0, k)) / Math.max(.01, t - s[Math.max(0, k)].t) : 0;
+        tick();
+      }
+    } catch (e) { A.err ||= e.message; }
+    A.live = false; try { if (A.car === car) await car.engineOnly(false); } catch (e) { } wake?.release?.(); draw();
+  })();
+}
+const mark = () => { if (A.live && A.samples.length) { A.marks.push(A.samples.at(-1).t); tick(true); } };
+function saveLog() {
+  const p = A.logPids, m = [...A.marks], sim = A.logSim, q = s => '"' + s + '"';
+  const rows = [['Time (s)', ...p.map(x => q(PIDS[x][0] + (PIDS[x][1] ? ` (${PIDS[x][1]})` : ''))), 'Marker', ...(sim ? ['Source'] : [])].join(',')];
+  for (const s of A.samples) { const hit = m.length && m[0] <= s.t; if (hit) while (m.length && m[0] <= s.t) m.shift(); rows.push([s.t.toFixed(3), ...p.map(x => s.v[x] == null ? '' : s.v[x].toFixed(Math.max(1, PIDS[x][3]))), hit ? 'MARK' : '', ...(sim ? ['SIMULATED'] : [])].join(',')); }
+  save('mustang-log_' + stamp() + '.csv', '\ufeff' + rows.join('\r\n'), sim, 'text/csv'); A.saved = true; draw();
+}
+let last = 0, queued = false;
+function tick(force) { const n = performance.now(); if (!force && n - last < 160) { if (!queued) { queued = true; setTimeout(() => { queued = false; tick(true); }, 170); } return; } last = n; if (A.tab === 'Live data') paint(); }
+function paint() {
+  const r = $('#rate'); if (r) r.textContent = A.samples.length ? `${A.samples.at(-1).t.toFixed(0)} s recorded, ${A.live ? A.rate.toFixed(1) + ' updates per second' : 'stopped'}${A.marks.length ? ', ' + A.marks.length + ' marked' : ''}` : 'Waiting for the first reading…';
+  const cs = getComputedStyle(document.documentElement), C = k => cs.getPropertyValue(k).trim();
+  const end = A.samples.at(-1)?.t ?? 1, span = A.span || Math.max(5, end), x0 = Math.max(0, end - span), x1 = Math.max(x0 + (A.span ? A.span : 5), end), vis = A.samples.filter(s => s.t >= x0);
+  let at = null; if (A.hover != null && vis.length) { const t = x0 + A.hover * (x1 - x0); at = vis.reduce((a, b) => Math.abs(b.t - t) < Math.abs(a.t - t) ? b : a); }
+  document.querySelectorAll('canvas[data-pid]').forEach(cv => {
+    const p = +cv.dataset.pid, W = cv.clientWidth, H = 130, R = devicePixelRatio || 1; if (!W) return;
+    if (cv.width !== Math.round(W * R)) { cv.width = Math.round(W * R); cv.height = H * R; }
+    const g = cv.getContext('2d'); g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, W, H); g.font = '12px "Segoe UI",sans-serif';
+    const vals = vis.map(s => s.v[p]).filter(v => v != null), box = cv.closest('.chart');
+    const cur = at ? at.v[p] : A.samples.findLast(s => s.v[p] != null)?.v[p]; box.querySelector('.num').textContent = fmt(p, cur) + (cur == null ? '' : ' ' + PIDS[p][1]);
+    box.querySelector('small').textContent = vals.length ? `${at ? 'At ' + at.t.toFixed(1) + ' s. ' : ''}Low ${fmt(p, Math.min(...vals))}, high ${fmt(p, Math.max(...vals))}` : 'No reading from the car';
+    if (!vals.length) return;
+    let lo = Math.min(...vals), hi = Math.max(...vals); const need = PIDS[p][5], c = (lo + hi) / 2; if (hi - lo < need) { lo = c - need / 2; hi = c + need / 2; if (lo < 0 && Math.min(...vals) >= 0) { hi -= lo; lo = 0; } }
+    const raw = (hi - lo) / 3, mag = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 5, 10].find(k => k * mag >= raw) * mag; lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+    const l = 48, b = 20, X = t => l + (t - x0) / (x1 - x0) * (W - l - 6), Y = v => 8 + (hi - v) / (hi - lo) * (H - b - 14), dec = Math.max(0, -Math.floor(Math.log10(st)));
+    g.lineWidth = 1; g.strokeStyle = C('--line'); g.fillStyle = C('--ink2'); g.textAlign = 'right'; g.textBaseline = 'middle';
+    for (let v = lo; v <= hi + st / 9; v += st) { g.beginPath(); g.moveTo(l, Y(v)); g.lineTo(W - 6, Y(v)); g.stroke(); g.fillText(v.toFixed(Math.min(3, dec)), l - 6, Y(v)); }
+    g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillText(x0.toFixed(0) + ' s', l, H - 3); g.textAlign = 'right'; g.fillText(x1.toFixed(0) + ' s', W - 6, H - 3);
+    for (const m of A.marks) if (m >= x0) { g.strokeStyle = C('--mark'); g.lineWidth = 2; g.beginPath(); g.moveTo(X(m), 4); g.lineTo(X(m), H - b); g.stroke(); }
+    g.strokeStyle = C('--series'); g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); let pen = false, pt = 0;
+    for (const s of vis) { const v = s.v[p]; if (v == null || s.t - pt > 3) pen = false; if (v == null) continue; pen ? g.lineTo(X(s.t), Y(v)) : g.moveTo(X(s.t), Y(v)); pen = true; pt = s.t; } g.stroke();
+    if (at) { g.strokeStyle = C('--ink2'); g.lineWidth = 1; g.beginPath(); g.moveTo(X(at.t), 4); g.lineTo(X(at.t), H - b); g.stroke(); if (at.v[p] != null) { g.fillStyle = C('--series'); g.strokeStyle = C('--panel'); g.lineWidth = 2; g.beginPath(); g.arc(X(at.t), Y(at.v[p]), 5, 0, 7); g.fill(); g.stroke(); } }
+  });
+}
+async function startWatch() {
+  await stopLoops(); if (!A.car || A.busy) return; A.watching = true; A.watch = null; A.err = ''; draw();
+  A.loop = (async () => {
+    const car = A.car; let bad = 0;
+    try { while (A.watching && A.car === car) { const m = await car.misfires(); if (!m) { A.watch = { none: true }; break; }
+      if (m.every(x => x.now == null)) { if (++bad > 3) throw new LinkError('The car stopped reporting misfire counts.'); }
+      else { bad = 0; A.watch ??= { base: m }; for (const x of m) { const b = A.watch.base.find(y => y.cyl === x.cyl); if (b && (b.now == null || x.now != null && x.now < b.now)) b.now = x.now; } A.watch.cur = m; if (A.tab === 'Misfires') draw(); }
+      for (let i = 0; i < 8 && A.watching; i++) await sleep(100); } } catch (e) { A.err ||= e.message; }
+    A.watching = false; draw();
+  })();
+}
+/* code finder */
+const FKEY = ecu => `mustang-finder-${A.link?.sim ? 'sim' : 'car'}-${A.link?.headers ? '' : 'bd'}${ecu}`;
+function loadFinder(ecu) {
+  let f = null; try { f = JSON.parse(localStorage.getItem(FKEY(ecu))); } catch (e) { }
+  A.fd = { ecu, from: 0x300, to: 0x6FF, pos: 0x300, done: [], found: {}, unclear: [], silent: 0, ...(f ?? {}) }; 
+}
+const keepFinder = () => { try { localStorage.setItem(FKEY(A.fd.ecu), JSON.stringify(A.fd)); } catch (e) { } };
+async function finderSafe(car) {
+  await car.talkTo(''); const rpm = await car.read(0x0C), v = A.volts = await car.volts();
+  if (rpm == null) throw new LinkError('The engine computer stopped answering, so the search paused. Check that the key is ON, then press Continue.');
+  if (rpm > 0 && !A.link.sim) throw new LinkError('The engine is running. The search only runs with the engine off and the key ON.');
+  if (v != null && v < 11.8) throw new LinkError(`Battery is down to ${v.toFixed(1)} V, so the search paused. Turn the key off, charge the battery, then press Continue.`);
+  await car.talkTo(A.fd.ecu);
+}
+async function startFinder(from, to, resume) {
+  await stopLoops(); if (!A.car || A.busy) return; const f = A.fd;
+  if (!resume) Object.assign(f, { from, to, pos: from, silent: 0 });
+  A.finding = true; A.err = ''; A.fmsg = ''; draw();
+  A.loop = (async () => {
+    const car = A.car; let wake, streak = 0, checked = -1e9, shown = 0, alive = 10; const t0 = performance.now(), p0 = f.pos;
+    try {
+      wake = await navigator.wakeLock?.request('screen').catch(() => null);
+      while (A.finding && A.car === car && f.pos <= f.to) {
+        if (performance.now() - checked > 15000) { try { await finderSafe(car); } catch (e) { f.pos -= streak; throw e; } checked = performance.now(); keepFinder(); }
+        const id = f.pos, d = await car.did(id), k = h4(id);
+        if (d.st === 'noservice') throw new LinkError('This computer does not accept Ford read codes at all, so there is nothing to search for here.');
+        f.unclear = f.unclear.filter(x => x !== id);
+        if (d.st === 'yes') { const hex = d.bytes.map(hx).join(' '); f.found[k] ??= { first: hex }; Object.assign(f.found[k], { now: hex, changed: f.found[k].changed || f.found[k].first !== hex, held: 0 }); }
+        else if (d.st === 'held') f.found[k] ??= { held: d.nrc };
+        else if (d.st === 'unclear') f.unclear.push(id);
+        if (d.st === 'silent') { f.silent++; if (++streak >= alive) { try { await finderSafe(car); } catch (e) { f.pos = id + 1 - streak; f.silent -= streak; throw e; } streak = 0; alive = 50; } } else { streak = 0; alive = 10; }
+        f.pos = id + 1;
+        const now = performance.now(); A.frate = (f.pos - p0) / ((now - t0) / 1000); if (now - shown > 500) { shown = now; paintFinder(); }
+      }
+      if (f.pos > f.to) { f.done.push([h4(f.from), h4(f.to)]); A.fmsg = 'Search finished.'; }
+    } catch (e) { A.err ||= e.message; }
+    A.finding = false; keepFinder(); try { if (A.car === car) await car.talkTo(''); } catch (e) { } wake?.release?.(); draw();
+  })();
+}
+const reread = () => run('Reading found codes again…', async () => {
+  const f = A.fd, ks = Object.keys(f.found); let miss = 0; await A.car.talkTo(f.ecu);
+  try { for (let i = 0; i < ks.length; i++) { progress(`Reading code ${i + 1} of ${ks.length} again…`); const x = f.found[ks[i]], d = await A.car.did(parseInt(ks[i], 16)); if (d.st === 'yes') { const hex = d.bytes.map(hx).join(' '); x.first ??= hex; x.now = hex; x.held = 0; x.changed = x.changed || x.first !== hex; } else miss++; } }
+  finally { await A.car.talkTo(''); }
+  keepFinder(); A.fmsg = miss ? miss + ' code(s) gave no value this time, so their last value is shown.' : 'All values updated.';
+});
+function saveFinder() {
+  const f = A.fd, q = x => '"' + String(x ?? '').replace(/"/g, '""') + '"', L = [['Code', 'Computer', 'Status', 'First bytes', 'Latest bytes', 'Changed', 'Known name'].join(',')];
+  for (const k of Object.keys(f.found).sort()) { const x = f.found[k]; L.push(['22' + k, ecuName(f.ecu), x.held ? 'exists, refused (' + hx(x.held) + ')' : 'value', x.first, x.now, x.changed ? 'yes' : '', known(parseInt(k, 16), f.ecu)?.[0]].map(q).join(',')); }
+  for (const u of f.unclear) L.push(['22' + h4(u), ecuName(f.ecu), 'no clear answer'].map(q).join(','));
+  L.push([`Fully searched: ${f.done.map(d => d.join('-')).join(', ') || 'none yet'}`, `Last search: ${h4(f.from)}-${h4(f.to)}, up to ${h4(f.pos - 1)}`, `${f.silent} got no reply`].map(q).join(','));
+  save('mustang-codes_' + stamp() + '.csv', '\ufeff' + L.join('\r\n'), !!A.link?.sim, 'text/csv');
+}
+function toggleDid(k) {
+  const x = A.fd.found[k], key = addDid(parseInt(k, 16), A.fd.ecu, x.now.split(' ').length);
+  if (A.gm.includes(key)) { A.gm = A.gm.filter(p => p !== key); A.picks = A.picks.filter(p => p !== key); } else { A.gm.push(key); if (A.picks.length < 8) A.picks.push(key); } draw();
+}
+function finderRows() {
+  const f = A.fd, ks = Object.keys(f.found).sort((a, b) => !!f.found[b].changed - !!f.found[a].changed || (a < b ? -1 : 1));
+  if (!ks.length) return [];
+  return [el('section', { class: 'panel scroll' }, el('h3', {}, `${ks.length} codes found`), el('table', {}, el('thead', {}, el('tr', {}, ['Code', 'First value (bytes)', 'Latest value (bytes)', 'Known name', 'Live data'].map(t => el('th', {}, t)))),
+    el('tbody', {}, ks.map(k => { const x = f.found[k], m = known(parseInt(k, 16), f.ecu)?.[0], on = A.gm.includes(didKey(parseInt(k, 16), f.ecu));
+      return el('tr', {}, el('td', { class: 'code' }, '22' + k), el('td', {}, x.held ? 'Exists, but refused' : x.first), el('td', {}, x.now ?? '', x.changed ? el('b', {}, ' changed') : null), el('td', { class: 'dim' }, m ?? ''), el('td', {}, x.now && !A.finding ? btn(on ? 'Remove' : 'Add', () => toggleDid(k)) : null)); }))))];
+}
+function paintFinder() {
+  const f = A.fd, s = $('#fstat'); if (A.tab !== 'Code finder' || !s) return;
+  const left = (f.to - f.pos + 1) / (A.frate || 1), n = Object.keys(f.found).length;
+  s.textContent = f.pos === f.from && !A.finding ? '' : `${(f.pos - f.from).toLocaleString()} of ${(f.to - f.from + 1).toLocaleString()} tried` + (A.finding && A.frate ? `, about ${left < 90 ? Math.ceil(left) + ' seconds' : Math.ceil(left / 60) + ' minutes'} left` : '') + (f.silent ? `. ${f.silent.toLocaleString()} got no reply` : '') + (f.unclear.length ? `. ${f.unclear.length} gave no clear answer` : '');
+  $('#fbar').style.width = (f.pos - f.from) / (f.to - f.from + 1) * 100 + '%';
+  const r = $('#fres'); if (+r.dataset.n !== n) { r.dataset.n = n; r.replaceChildren(...finderRows()); }
+}
+/* views */
+const btn = (t, f, c, dis) => el('button', { class: c, onclick: f, disabled: dis ?? !!A.busy }, t);
+const codeTable = (r, none, unsup) => r.list.length ? [el('table', {}, el('tbody', {}, r.list.map(d => el('tr', {}, el('td', { class: 'code' }, d.code), el('td', {}, DTC[d.code] ?? 'Not in this app\'s list. Look it up as "2013 Mustang 3.7L ' + d.code + '".', el('div', { class: 'dim' }, ecuName(d.ecu))))))), !r.ok && el('p', { class: 'warn' }, 'Part of the reply was lost, so this list may be incomplete. Read again.')] : el('p', { class: r.ok ? '' : 'warn' }, r.ok ? none : unsup && r.status !== 'broken' ? unsup : 'Could not be read. This does not mean there are no codes. Try again.');
+const partNote = r => r.partial && el('p', { class: 'warn' }, 'Only one of the two computers answered this time. Read again to be sure.');
+// Connection log for sharing. VIN replies are blanked out.
+const shareLog = () => 'Mustang Scan ' + VERSION + '\n' + navigator.userAgent + '\n' + BlueDriverLink.last.join('\n') + '\n--- commands ---\n' + A.traffic.map(([c, r]) => c + ' -> ' + (/^09/.test(c) ? r.replace(/[0-9A-F]{2}(?=\s|$)/g, 'xx') : r)).join('\n');
+const copyBtn = (label, text) => btn(label, async e => { const b = e.target; try { await navigator.clipboard.writeText(text()); b.textContent = 'Copied'; } catch (x) { save('mustang-connection-log.txt', text(), !!A.link?.sim); } });
+const V = {
+  Checkup() {
+    const s = A.scan?.find && A.scan;
+    return [el('h2', {}, 'Full checkup'), el('p', { class: 'dim' }, 'Reads codes, freeze frame, misfire counts and key sensors, then points out what looks off. For the most useful result, have the engine warm and idling.'),
+      el('div', { class: 'row' }, btn(s ? 'Run again' : 'Run checkup', checkup, 'go'), s && btn('Save report', () => save('mustang-report_' + stamp() + '.txt', report(), A.scan.sim)), s && btn('Copy report', async e => { const b = e.target; try { await navigator.clipboard.writeText(report()); b.textContent = 'Copied'; } catch (x) { b.textContent = 'Could not copy. Use Save report.'; } }), s && !A.link.headers && copyBtn('Copy connection log', shareLog)),
+      s && A.car.odd.length > 0 && el('p', { class: 'warn' }, `The BlueDriver sent ${A.car.odd.length} kind(s) of reply this app could not read, so some results are missing. Tap Copy connection log and send it to Claude.`),
+      s && [el('section', { class: 'panel' }, el('h3', {}, 'What stands out'), s.find.map(f => el('div', { class: 'find' }, el('span', { class: 'tag ' + f.level }, LV[f.level]), el('div', {}, el('b', {}, f.title), el('p', { class: 'dim' }, f.text))))),
+        el('div', { class: 'cols' }, el('section', { class: 'panel' }, el('h3', {}, 'Readings at ' + s.time), el('table', {}, el('tbody', {}, Object.entries(s.now).map(([p, v]) => el('tr', {}, el('td', {}, PIDS[p][0]), el('td', { class: 'n' }, fmt(p, v) + ' ' + PIDS[p][1]))), el('tr', {}, el('td', {}, 'Battery / charging'), el('td', { class: 'n' }, (s.volts?.toFixed(1) ?? '–') + ' V'))))),
+          s.ready && el('section', { class: 'panel' }, el('h3', {}, 'Self-test readiness'), el('table', {}, el('tbody', {}, s.ready.mon.map(m => el('tr', {}, el('td', {}, m.name), el('td', { class: m.done ? 'good' : 'warn' }, m.done ? 'Finished' : 'Not finished'))))), el('p', { class: 'dim' }, s.vin ? 'VIN ending ' + s.vin.slice(-6) : 'VIN not read')))]];
+  },
+  Codes() {
+    const s = A.scan;
+    return [el('h2', {}, 'Trouble codes'), el('p', { class: 'dim' }, A.link.headers ? 'Engine, transmission, ABS, power steering, airbag and cluster codes. Body, audio and climate computers are on separate wires this app does not read.' : 'Engine and transmission only over the BlueDriver. Use the BlueDriver\'s own app for ABS and airbag codes.'),
+      el('div', { class: 'row' }, btn('Read codes', () => run('Reading codes…', async () => { const n = { time: new Date().toLocaleString(), sim: !!A.link.sim, vin: A.scan?.vin }; await readCodes(n); A.scan = n; }), 'go'), s && btn('Clear codes…', clearCodes, 'danger')),
+      s && el('p', { class: 'dim' }, 'Read at ' + s.time), s && el('div', { class: 'cols' },
+        el('section', { class: 'panel' }, el('h3', {}, 'Stored'), codeTable(s.stored, 'No stored codes.'), partNote(s.stored)), el('section', { class: 'panel' }, el('h3', {}, 'Pending'), el('p', { class: 'dim' }, 'Seen recently, but not enough times to be confirmed.'), codeTable(s.pending, 'No pending codes.'), partNote(s.pending)),
+        el('section', { class: 'panel' }, el('h3', {}, 'Permanent'), el('p', { class: 'dim' }, 'Cannot be cleared by any scan tool. They go away when the car passes its own test.'), codeTable(s.perm, 'No permanent codes.', 'This car did not report permanent codes.')),
+        el('section', { class: 'panel' }, el('h3', {}, 'Freeze frame'), el('p', { class: 'dim' }, 'What the engine was doing when a code was set.'), s.freeze?.code ? [el('p', {}, el('span', { class: 'code' }, s.freeze.code), ' ' + (DTC[s.freeze.code] ?? '')), el('table', {}, el('tbody', {}, s.freeze.rows.map(([p, v]) => el('tr', {}, el('td', {}, PIDS[p][0]), el('td', { class: 'n' }, fmt(p, v) + ' ' + PIDS[p][1])))))] : el('p', {}, s.freeze ? 'None saved.' : 'Not available from this car right now.'))),
+      s?.modErr && el('p', { class: 'warn' }, s.modErr), s?.mods && el('section', { class: 'panel' }, el('h3', {}, 'By computer'), el('p', { class: 'dim' }, 'Asked in Ford\'s own format. This is new and not yet proven on this car, so compare it with another scan tool once. An airbag code means the airbags may not work, so leave that repair to a shop.'), el('table', {}, el('tbody', {}, s.mods.map(m => el('tr', {}, el('td', {}, m.name), el('td', {}, m.status !== 'ok' ? el('span', { class: 'warn' }, MODSAY[m.status][0].toUpperCase() + MODSAY[m.status].slice(1) + '.') : m.list.length ? m.list.map(c => el('div', {}, el('b', {}, modText(c)), c.state && el('div', { class: c.state === 'Failing now' ? 'bad' : 'dim' }, c.state))) : 'No codes.'))))))];
+  },
+  'Live data'() {
+    const sup = [...Object.keys(PIDS).map(Number).filter(p => A.car?.supported.includes(p)), ...(A.gm ?? [])], has = A.samples.length > 0;
+    const pick = A.car && el('details', { class: 'panel', open: !has && !A.live }, el('summary', {}, `Readings to record (${A.picks.length} of 8)`), el('div', { class: 'row' }, 'Quick picks:', Object.entries(PRESETS).map(([n, l]) => l.filter(p => sup.includes(p)).length > 1 && btn(n, () => { A.picks = l.filter(p => sup.includes(p)).slice(0, 8); draw(); }))),
+      el('div', { class: 'picks' }, sup.map(p => el('label', { title: isDid(p) ? SOURCE[PIDS[p][6]] ?? 'Raw value from the code finder' : '' }, el('input', { type: 'checkbox', checked: A.picks.includes(p), disabled: !A.picks.includes(p) && A.picks.length >= 8, onchange: e => { A.picks = e.target.checked ? [...A.picks, p] : A.picks.filter(x => x !== p); draw(); } }), PIDS[p][0]))),
+      !A.car._ford ? el('div', { class: 'row' }, btn('Find Ford-only readings', () => run('Checking Ford readings…', probe)), el('span', { class: 'dim' }, 'Cam timing, transmission temperature and more. Takes a few seconds.')) : el('p', { class: 'dim', style: 'margin-top:12px' }, A.car._ford.length ? `${A.car._ford.length} Ford-only readings found. Their scaling comes from other Fords, so check any that matter against a gauge or another scan tool.` : 'This car did not answer any of the known Ford-only readings.'));
+    return [el('h2', {}, 'Live data'), el('p', { class: 'dim' }, 'Start recording before you drive and leave the screen alone while moving. A passenger can tap Mark this moment (or press the space bar) to note the moment a stumble or noise happens.'),
+      el('div', { class: 'row' }, A.live ? btn('Stop', async () => { await stopLoops(); draw(); }, 'go') : A.car && btn('Start recording', startLive, 'go', !!A.busy || !A.picks.length), A.live && btn('Mark this moment', mark), !A.live && has && btn(A.saved ? 'Log saved. Save again' : 'Save log (CSV)', saveLog), (has || A.live) && el('select', { 'aria-label': 'Time shown', onchange: e => { A.span = +e.target.value; paint(); } }, [[60, 'Last minute'], [300, 'Last 5 minutes'], [0, 'Whole log']].map(([v, t]) => el('option', { value: v, selected: A.span === v }, t))), (has || A.live) && el('span', { id: 'rate', class: 'dim' })),
+      !A.live && pick, has && A.car && A.logSim !== !!A.link.sim && el('p', { class: 'warn' }, A.logSim ? 'The log below came from the simulated car, not the Mustang.' : 'The log below came from the real car.'), (has || A.live) && el('div', { class: 'charts' }, A.logPids.map(p => el('section', { class: 'panel chart' }, el('div', { class: 'top' }, el('b', {}, PIDS[p][0]), el('span', { class: 'num' }, '–')), el('canvas', { 'data-pid': p, role: 'img', 'aria-label': PIDS[p][0] + ' over time', onpointermove: e => { const r = e.target.getBoundingClientRect(); A.hover = Math.min(1, Math.max(0, (e.clientX - r.left - 48) / (r.width - 54))); paint(); }, onpointerleave: () => { A.hover = null; paint(); } }), el('small', {}))))];
+  },
+  Misfires() {
+    const w = A.watch, max = Math.max(10, ...(w?.cur ?? []).map(c => c.now ?? 0));
+    return [el('h2', {}, 'Misfire counter'), el('p', { class: 'dim' }, 'Counts from the engine computer, per cylinder, updated about once a second. "Since you started" shows whether it is misfiring right now.'),
+      el('div', { class: 'row' }, A.watching ? btn('Stop', async () => { await stopLoops(); draw(); }, 'go') : btn('Start watching', startWatch, 'go')),
+      w?.none && el('p', { class: 'warn' }, 'This car did not report misfires by cylinder.'),
+      w?.cur && el('section', { class: 'panel scroll' }, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Cylinder'), el('th', { style: 'width:45%' }, 'This drive'), el('th', { class: 'n' }, 'Count'), el('th', { class: 'n' }, 'Since you started'), el('th', { class: 'n' }, 'Average, last 10 drives'))),
+        el('tbody', {}, w.cur.map(c => { const b = w.base.find(x => x.cyl === c.cyl)?.now, d = c.now == null || b == null ? null : c.now - b; return el('tr', {}, el('td', {}, String(c.cyl)), el('td', {}, el('div', { class: 'bar', style: `width:${(c.now ?? 0) / max * 100}%` })), el('td', { class: 'n' }, c.now ?? '–'), el('td', { class: 'n ' + (d > 0 ? 'bad' : '') }, d == null ? '–' : d > 0 ? '+' + d : '0'), el('td', { class: 'n' }, c.avg ?? '–')); })))),
+      el('p', { class: 'dim' }, 'Cylinders 1, 2, 3 run front to back on the passenger side. 4, 5, 6 run front to back on the driver side. Each has its own coil. A bad enough misfire can make the computer shut off that cylinder\'s fuel for a while.')];
+  },
+  'Self-tests'() {
+    const m = A.mode6;
+    return [el('h2', {}, 'Self-test results (Mode 6)'), el('p', { class: 'dim' }, 'The car\'s own test scores and limits. A score near its limit can warn you before a code sets. Results are only fresh if the car has finished that test since codes were cleared.'),
+      el('div', { class: 'row' }, btn('Read self-tests', () => run('Reading self-tests…', async () => { const ids = await A.car.mids(); if (!ids.length) throw new LinkError('The car did not list any self-tests. Try again.'); const rows = []; let missing = 0; for (let i = 0; i < ids.length; i++) { progress(`Reading self-test ${i + 1} of ${ids.length}…`); const r = await A.car.mode6([ids[i]]); rows.push(...r); missing += r.missing.length; } A.mode6 = { rows, missing, time: new Date().toLocaleString() }; }), 'go')),
+      m && [el('p', { class: 'dim' }, 'Read at ' + m.time), m.missing > 0 && el('p', { class: 'warn' }, m.missing + ' test(s) did not answer and are not shown.'), el('section', { class: 'panel scroll' }, el('table', {}, el('thead', {}, el('tr', {}, ['Test', 'ID'].map(t => el('th', {}, t)), ['Result', 'Lowest allowed', 'Highest allowed'].map(t => el('th', { class: 'n' }, t)), el('th', { style: 'padding-left:16px' }, 'Outcome'))),
+        el('tbody', {}, m.rows.map(r => { const mis = countOnly(r); return el('tr', {}, el('td', {}, midName(r.mid) + tidName(r.mid, r.tid)), el('td', { class: 'dim' }, hx(r.mid) + '-' + hx(r.tid)), el('td', { class: 'n' }, r.value.toFixed(r.dec) + ' ' + r.unit), el('td', { class: 'n' }, mis ? '' : r.min.toFixed(r.dec)), el('td', { class: 'n' }, mis ? '' : r.max.toFixed(r.dec)), el('td', { style: 'padding-left:16px', class: mis ? 'dim' : { pass: 'good', fail: 'bad', notrun: 'dim' }[r.status] }, mis ? 'Count only' : { pass: 'Pass', fail: 'Fail', notrun: 'Not run yet' }[r.status])); }))))]];
+  },
+  'Code finder'() {
+    const f = A.fd, mid = f.pos > f.from && f.pos <= f.to, n = Object.keys(f.found).length;
+    const go = () => { const v = $('#frange').value; let [a, b] = v.split('-').map(x => parseInt(x, 16)); if (v === 'custom') { const m = /^\s*([0-9A-F]{1,4})\s*-\s*([0-9A-F]{1,4})\s*$/i.exec($('#fcustom').value); if (!m || parseInt(m[1], 16) > parseInt(m[2], 16)) { A.err = 'Type the range like 1000-1FFF.'; return draw(); } a = parseInt(m[1], 16); b = parseInt(m[2], 16); } startFinder(a, b); };
+    return [el('h2', {}, 'Ford code finder'), el('p', { class: 'dim' }, 'Asks one computer for every code in a range and keeps the ones that answer. It only sends read requests, so it cannot switch anything on or change a setting.'),
+      el('p', {}, 'Park the car with the engine off and the key ON. Connect a battery charger for anything longer than a few minutes.'),
+      !A.link.headers && el('p', { class: 'dim' }, 'Over the BlueDriver this is slower, and it can only search the engine and transmission computer.'),
+      el('div', { class: 'row' },
+        A.finding ? btn('Pause', async () => { await stopLoops(); draw(); }, 'go') : [
+          mid && btn('Continue', () => startFinder(0, 0, true), 'go'),
+          A.link.headers && el('select', { 'aria-label': 'Computer to search', onchange: e => { keepFinder(); loadFinderKeep(e.target.value); } }, [...A.car.ecus.filter(e => e.startsWith('7E') && ECU[e]), '768', '738'].map(e => el('option', { value: e, selected: e === f.ecu }, ecuName(e)))),
+          el('select', { id: 'frange', 'aria-label': 'Range', onchange: e => { A.frange = e.target.value; draw(); } }, [['0300-06FF', 'Engine: 0300 to 06FF (1,024 codes)'], ['1E00-1EFF', 'Transmission: 1E00 to 1EFF (256 codes)'], ['1000-1FFF', 'Older Ford range: 1000 to 1FFF (4,096 codes)'], ['2A00-2CFF', 'ABS: 2A00 to 2CFF (768 codes)'], ['0000-FFFF', 'Everything (65,536 codes)'], ['custom', 'Custom range']].map(([v, t]) => el('option', { value: v, selected: (A.frange ?? '0300-06FF') === v }, t))),
+          A.frange === 'custom' && el('input', { id: 'fcustom', type: 'text', placeholder: '1000-1FFF', 'aria-label': 'Custom range' }), btn(mid ? 'Start new search' : 'Start search', go, mid ? '' : 'go')]),
+      el('div', { class: 'panel', hidden: f.pos === f.from && !A.finding }, el('p', { id: 'fstat', role: 'status' }), el('div', { style: 'background:var(--line);border-radius:4px' }, el('div', { class: 'bar', id: 'fbar' }))),
+      A.fmsg && el('p', {}, A.fmsg),
+      !A.finding && n > 0 && [el('div', { class: 'row' }, btn('Read found codes again', reread), btn('Save list (CSV)', saveFinder)), el('p', { class: 'dim' }, 'To work out what a code means, change one thing (warm the engine, press the pedal, move the shifter with the parking brake set and your foot on the brake), then read them again. Codes that moved go to the top. Add those to Live data to graph them beside readings you know.')],
+      el('div', { id: 'fres', 'data-n': n }, finderRows())];
+  },
+  'Raw commands'() {
+    const go = async e => { e.preventDefault(); const i = $('#cmd'), c = i.value.toUpperCase().replace(/\s/g, ''); if (!c) return;
+      if (!/^((01|02|03|06|07|09|0A|1A|22)([0-9A-F]{2})*|ATI|ATRV|ATDP|ATDPN)$/.test(c)) { A.con.push([c, 'Blocked. Only commands that read are allowed here.']); draw(); return; }
+      await run('Sending…', async () => { const eng = /^(1A|22)/.test(c); if (eng) await A.car.engineOnly(true); try { const n = A.traffic.length; await A.link.send(c, 8000); A.con.push([c, A.traffic.at(-1)[1]]); } finally { if (eng) await A.car.engineOnly(false); } }); $('#cmd')?.focus(); };
+    return [el('h2', {}, 'Raw commands'), el('p', { class: 'dim' }, 'For finding more Ford-only readings. Only read commands are allowed (01, 02, 03, 06, 07, 09, 0A, 1A, 22), so nothing here can change the car.'),
+      el('form', { class: 'row', onsubmit: go }, el('input', { id: 'cmd', type: 'text', placeholder: '010C', 'aria-label': 'Command', autocomplete: 'off', spellcheck: false }), el('button', { class: 'go', disabled: !!A.busy }, 'Send'), btn('Save connection log', () => save('mustang-connection-log_' + stamp() + '.txt', A.traffic.map(t => t.join('  ->  ')).join('\r\n'), A.link.sim))),
+      A.con.length > 0 && el('section', { class: 'panel' }, el('pre', {}, A.con.slice(-40).map(x => x.join('  ->  ')).join('\n')))];
+  }
+};
+function loadFinderKeep(ecu) { const g = A.gm; loadFinder(ecu); A.gm = g; A.fmsg = ''; draw(); }
+function home() {
+  const usb = 'serial' in navigator && !FRAMED, bt = 'bluetooth' in navigator && !FRAMED;
+  const why = FRAMED ? 'This copy runs inside Claude, which blocks adapters. Use the simulated car here, or open the app outside Claude to connect to the car.'
+    : IOS && !bt ? 'Safari cannot reach adapters. Install the free Bluefy browser from the App Store and open this same web address in it.'
+    : !usb && !bt ? 'This browser cannot reach adapters. On a computer, use Microsoft Edge or Google Chrome.' : '';
+  const log = BlueDriverLink.last, details = shareLog;
+  return [log.length > 0 && !A.busy && el('section', { class: 'panel' }, el('h3', {}, 'BlueDriver connection details'), el('p', { class: 'dim' }, 'Send these to Claude if it did not connect.'), el('div', { class: 'row' }, btn('Copy details', async e => { const b = e.target; try { await navigator.clipboard.writeText(details()); b.textContent = 'Copied'; } catch (x) { save('bluedriver-details.txt', details()); } }, 'go')), el('pre', {}, log.join('\n'))),
+    el('h2', {}, 'Connect to the Mustang'), el('p', { class: 'dim' }, 'Plug the adapter in under the dash and turn the key to ON. No adapter yet? Try the simulated car.'),
+    why && el('p', { class: 'warn' }, why),
+    el('div', { class: 'cols' },
+      !IOS && el('section', { class: 'panel' }, el('h3', {}, 'USB or paired Bluetooth adapter'), el('p', {}, 'For OBDLink EX, SX or MX+, and most ELM327 adapters. For this car the OBDLink EX is a good match, because it also works with FORScan. Pick its port (often "USB Serial Port") from the list.'), btn('Connect adapter', () => connect('usb'), 'go', !usb || !!A.busy)),
+      el('section', { class: 'panel' }, el('h3', {}, 'BlueDriver (experimental)'), el('p', {}, IOS ? 'Not an official connection, so it may not work. Turn on Bluetooth and swipe the BlueDriver app fully closed first. Keep this screen open while it runs.' : 'Not an official connection, so it may not work. Turn on Bluetooth on the laptop and close the BlueDriver app on your phone first.'), btn('Try BlueDriver', () => connect('bd'), IOS && bt ? 'go' : '', !bt || !!A.busy)),
+      el('section', { class: 'panel' }, el('h3', {}, 'Simulated car'), el('p', {}, 'Made-up readings for a car with a cylinder 5 misfire and an ABS sensor fault. Good for learning the app.'), btn('Use simulated car', () => connect('sim'), !usb && !bt ? 'go' : ''))), el('p', { class: 'dim' }, VERSION)];
+}
+function draw() {
+  const root = $('#app'), keep = document.activeElement?.id, y = scrollY;
+  const showTabs = A.car || A.samples.length;
+  root.replaceChildren(...[
+    el('header', {}, el('h1', {}, 'Mustang Scan'), el('span', { class: 'state', role: 'status', id: 'busy' }, A.busy || (A.car ? `Connected: ${A.link.name}${A.volts ? ', ' + A.volts.toFixed(1) + ' V at connection' : ''}` : 'Not connected')), btn(document.documentElement.dataset.theme === 'dark' ? 'Light screen' : 'Dark screen', () => { document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; draw(); }), A.car && btn('Disconnect', disconnect)),
+    (A.car ? A.link.sim : A.logSim && A.samples.length) && el('div', { class: 'sim' }, 'Simulated car: these are not real readings'),
+    A.car && el('nav', { role: 'tablist' }, TABS.map(t => el('button', { role: 'tab', 'aria-selected': String(t === A.tab), disabled: !!A.busy, onclick: () => { A.tab = t; draw(); } }, t))),
+    el('main', {}, A.err && el('div', { class: 'msg', role: 'alert' }, A.err, btn('Dismiss', () => { A.err = ''; draw(); })), A.car ? V[A.tab]() : [home(), A.samples.length > 0 && V['Live data']()])
+  ].filter(Boolean));
+  if (keep) document.getElementById(keep)?.focus(); scrollTo(0, y); if (A.samples.length || A.live) paint(); if (A.car) paintFinder();
+  const n = $('nav'), t = $('nav [aria-selected=true]'); if (n && t) n.scrollLeft = t.offsetLeft - n.clientWidth / 2 + t.offsetWidth / 2;
+}
+addEventListener('keydown', e => { if (e.code === 'Space' && A.live && A.tab === 'Live data' && !e.repeat) { e.preventDefault(); mark(); } });
+addEventListener('beforeunload', e => { if (!A.saved) e.preventDefault(); });
+addEventListener('resize', () => paint());
+document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+draw();
+</script></body></html>
